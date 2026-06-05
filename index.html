@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDI Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#11182A; --bg2:#141C30; --panel:#1A2338; --panel2:#212C46; --line:#2D3B59;
+  --ink:#F2F5FA; --ink-dim:#9AA8C2; --ink-faint:#64738F;
+  --amber:#FFFFFF; --amber-dim:#46536F;
+  --green:#3ECF8E; --blue:#6FAEFF; --red:#FF7A6E; --violet:#B7A4FF; --teal:#45D2CB;
+  --mono:'IBM Plex Mono',monospace; --disp:'Montserrat',sans-serif; --body:'Barlow',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;
+  background-image:radial-gradient(1200px 500px at 80% -10%, rgba(255,255,255,.05), transparent),
+    repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(255,255,255,.015) 40px);}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 20px 90px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  border-bottom:2px solid var(--line);padding-bottom:16px;margin-bottom:14px}
+.brand small{font-family:var(--mono);font-size:10px;letter-spacing:.25em;color:var(--amber);text-transform:uppercase}
+.brand h1{font-family:var(--disp);font-weight:700;font-size:30px;line-height:1.05;letter-spacing:.1em;text-transform:uppercase;margin-top:4px}
+.brand h1 em{font-style:normal;color:var(--ink-dim);font-weight:500}
+.hdr-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{font-family:var(--mono);font-size:12px;letter-spacing:.06em;cursor:pointer;border:1px solid var(--line);
+  background:var(--panel);color:var(--ink);padding:10px 14px;border-radius:4px;transition:.15s}
+.btn:hover{border-color:var(--amber);color:var(--amber)}
+.btn.primary{background:#fff;border-color:#fff;color:#11182A;font-weight:600}
+.btn.primary:hover{background:#D9E1F2;border-color:#D9E1F2;color:#11182A}
+.btn.danger:hover{border-color:var(--red);color:var(--red)}
+.btn.armed{color:var(--red)!important;border-color:var(--red)!important;background:rgba(255,107,94,.08)}
+/* tabs */
+.tabs{display:flex;gap:8px;margin-bottom:18px}
+.tab{font-family:var(--disp);font-size:12.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;
+  padding:8px 18px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink-dim);transition:.15s}
+.tab.on{background:var(--panel);color:#fff;border-color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:18px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c,var(--amber))}
+.kpi .n{font-family:var(--disp);font-size:24px;font-weight:700;line-height:1.15}
+.kpi .l{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);margin-top:4px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.bar input[type=text]{background:var(--panel);border:1px solid var(--line);color:var(--ink);
+  font-family:var(--mono);font-size:12px;padding:9px 12px;border-radius:4px;outline:none;flex:1;min-width:180px}
+.bar input[type=text]:focus{border-color:var(--amber)}
+.chip{font-family:var(--mono);font-size:11px;padding:8px 12px;border-radius:99px;border:1px solid var(--line);
+  background:transparent;color:var(--ink-dim);cursor:pointer;transition:.15s}
+.chip.on{border-color:#fff;color:#fff;background:rgba(255,255,255,.08)}
+.sec{margin-bottom:28px}
+.sec-h{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.sec-h h2{font-family:var(--disp);font-size:14px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.sec-h .ct{font-family:var(--mono);font-size:11px;color:var(--c,var(--amber));border:1px solid currentColor;border-radius:99px;padding:1px 9px}
+.sec-h .rail{flex:1;height:1px;background:var(--line)}
+.sec-sub{font-family:var(--mono);font-size:11px;color:var(--ink-faint);margin:-6px 0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(370px,1fr));gap:10px}
+.cap{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;color:var(--ink-dim)}
+.cap .slots{display:flex;gap:4px}
+.cap .slot{width:18px;height:10px;border-radius:2px;border:1px solid var(--line);background:transparent}
+.cap .slot.full{background:var(--c2,var(--blue));border-color:var(--c2,var(--blue))}
+.cap .slot.over{background:var(--red);border-color:var(--red)}
+.cap input{width:52px;background:var(--panel);border:1px solid var(--line);color:var(--ink);
+  font-family:var(--mono);font-size:12px;padding:4px 6px;border-radius:4px;text-align:center;outline:none}
+.cap input:focus{border-color:var(--amber)}
+.cap-warn{font-family:var(--mono);font-size:11px;color:var(--red)}
+.card{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--c,var(--line));border-radius:6px;padding:12px 14px;transition:.15s}
+.card:hover{background:var(--panel2)}
+.c-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;cursor:pointer}
+.c-cust{font-family:var(--disp);font-size:14px;font-weight:600;letter-spacing:.04em}
+.c-date{font-family:var(--mono);font-size:11px;color:var(--ink-faint);white-space:nowrap}
+.c-date.stale{color:var(--red)}
+.c-ship{color:var(--ink-dim);font-size:13px;margin:2px 0 8px;cursor:pointer}
+.c-ship b{color:var(--ink);font-weight:500}
+.c-ship .via{color:var(--ink-faint)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.tag{font-family:var(--mono);font-size:10px;letter-spacing:.04em;padding:2px 8px;border-radius:3px;background:#141a20;border:1px solid var(--line);color:var(--ink-dim)}
+.tag.ball{color:var(--amber);border-color:var(--amber-dim)}
+.tag.q{color:var(--violet);border-color:var(--violet)}
+.eta{font-family:var(--mono);font-size:10.5px;color:var(--teal);margin-bottom:6px}
+.eta .basis{color:var(--ink-faint)}
+input[type=date]{color-scheme:dark}
+.pred-result{border:1px dashed var(--teal);border-radius:6px;padding:12px 14px;margin-top:14px;font-size:13px;line-height:1.6;color:var(--ink-dim)}
+.pred-result b{color:var(--teal);font-family:var(--mono)}
+.c-note{font-size:12.5px;color:var(--ink-dim);line-height:1.45;white-space:pre-line}
+.c-preview{max-height:40px;overflow:hidden;position:relative}
+.c-preview::after{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;background:linear-gradient(transparent,var(--panel))}
+.card:hover .c-preview::after{background:linear-gradient(transparent,var(--panel2))}
+.expand-hint{font-family:var(--mono);font-size:10px;color:var(--blue);margin-top:6px;cursor:pointer}
+.x-body{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.x-edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.x-edit label{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:3px}
+.x-edit select,.x-edit input{width:100%;background:#141a20;border:1px solid var(--line);color:var(--ink);font-family:var(--body);font-size:12px;padding:6px 8px;border-radius:4px;outline:none}
+.x-edit select:focus,.x-edit input:focus{border-color:var(--amber)}
+.log{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding-right:4px}
+.log-e{border-left:2px solid var(--line);padding:2px 0 2px 10px}
+.log-e .d{font-family:var(--mono);font-size:10px;color:var(--amber)}
+.log-e .t{font-size:12.5px;color:var(--ink-dim);line-height:1.45;white-space:pre-line}
+.addnote{display:flex;gap:8px}
+.addnote textarea{flex:1;background:#141a20;border:1px solid var(--line);color:var(--ink);font-family:var(--body);font-size:12.5px;padding:8px 10px;border-radius:4px;outline:none;resize:vertical;min-height:38px}
+.addnote textarea:focus{border-color:var(--amber)}
+.mini{font-family:var(--mono);font-size:10px;padding:5px 9px;border-radius:3px;border:1px solid var(--line);background:transparent;color:var(--ink-dim);cursor:pointer;white-space:nowrap}
+.mini:hover{color:var(--amber);border-color:var(--amber)}
+.mini.go{color:var(--green);border-color:var(--green)}
+.mini.go:hover{background:rgba(62,207,142,.1)}
+.mini.del:hover,.mini.armed{color:var(--red)!important;border-color:var(--red)!important}
+.mini[disabled]{opacity:.4;cursor:not-allowed}
+.x-foot{display:flex;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
+.qrow{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.qrow.next{border-color:var(--green)}
+.qpos{font-family:var(--disp);font-size:19px;font-weight:800;color:var(--violet);width:34px;text-align:center;flex:none}
+.qrow.next .qpos{color:var(--green)}
+.qmain{flex:1;min-width:0}
+.qmain .c-cust{font-size:13.5px;cursor:pointer}
+.qmain .c-ship{margin:0;font-size:12px}
+.qctl{display:flex;gap:6px;align-items:center;flex:none}
+.empty{font-family:var(--mono);font-size:12px;color:var(--ink-faint);padding:14px;border:1px dashed var(--line);border-radius:6px}
+/* history page */
+.hrow{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--c,var(--ink-faint));border-radius:6px;padding:12px 14px;margin-bottom:8px}
+.htl{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+table.tl{width:100%;border-collapse:collapse;font-size:12.5px}
+table.tl th{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+table.tl td{padding:6px 8px;border-bottom:1px solid #20303f;color:var(--ink-dim)}
+table.tl td:first-child{color:var(--ink)}
+table.tl .days{font-family:var(--mono);color:var(--teal)}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-bottom:18px}
+.stat-card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px}
+.stat-card h3{font-family:var(--disp);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin-bottom:8px}
+.stat-card table.tl td{padding:4px 8px}
+.note-banner{font-family:var(--mono);font-size:11px;color:var(--ink-faint);border:1px dashed var(--line);border-radius:6px;padding:10px 12px;margin-bottom:16px;line-height:1.6}
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(8,10,13,.78);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;z-index:50}
+.overlay.show{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--line);border-top:3px solid var(--amber);border-radius:8px;width:680px;max-width:100%;padding:22px}
+.modal h3{font-family:var(--disp);font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:5px}
+.f input,.f textarea{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--ink);font-family:var(--body);font-size:13px;padding:9px 11px;border-radius:4px;outline:none}
+.f input:focus,.f textarea:focus{border-color:var(--amber)}
+.f.full{grid-column:1/-1}
+.modal-foot{display:flex;justify-content:flex-end;align-items:center;margin-top:18px;gap:10px}
+/* sign-in gate */
+.gate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg);
+  background-image:radial-gradient(900px 420px at 70% -10%, rgba(255,255,255,.06), transparent),
+    repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(255,255,255,.015) 40px)}
+.gate-card{width:420px;max-width:100%;background:var(--bg2);border:1px solid var(--line);border-top:3px solid #fff;border-radius:8px;padding:32px}
+.gate-card small{font-family:var(--mono);font-size:10px;letter-spacing:.25em;color:var(--ink-dim);text-transform:uppercase}
+.gate-card h2{font-family:var(--disp);font-size:19px;font-weight:700;text-transform:uppercase;letter-spacing:.14em;margin:8px 0 14px}
+.gate-card h2 em{font-style:normal;color:var(--ink-dim);font-weight:500}
+.gate-card p{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin-bottom:16px}
+.gate-card p b{color:var(--ink)}
+.gate-card label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);margin:12px 0 5px}
+.gate-card input{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--ink);font-family:var(--body);font-size:14px;padding:11px 12px;border-radius:4px;outline:none}
+.gate-card input:focus{border-color:#fff}
+.gate-err{font-family:var(--mono);font-size:11px;color:var(--red);min-height:18px;margin:8px 0 4px}
+.who{font-family:var(--mono);font-size:11px;color:var(--ink-dim);border:1px solid var(--line);border-radius:99px;padding:6px 12px}
+.who b{color:var(--ink);font-weight:500}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--amber);color:var(--ink);font-family:var(--mono);font-size:12px;padding:10px 18px;border-radius:6px;display:none;z-index:99;max-width:90vw;text-align:center}
+@media(max-width:640px){.cards{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.qrow{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <small>Toro TMS · Orderful Pipeline</small>
+      <h1>EDI <em>Dashboard</em></h1>
+    </div>
+    <div class="hdr-actions">
+      <span class="who" id="who"></span>
+      <button class="btn" id="outBtn" title="Sign out on this device">Sign out</button>
+      <button class="btn" id="whatifBtn" title="Estimate a hypothetical connection without creating a request">Predict a Connection</button>
+      <button class="btn primary" id="addBtn">+ New EDI Request</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab on" id="tabPipe">Pipeline</button>
+    <button class="tab" id="tabHist">History &amp; Analytics</button>
+    <button class="tab" id="tabAdmin" style="display:none">Admin</button>
+  </div>
+
+  <div id="pagePipe">
+    <div class="kpis" id="kpis"></div>
+    <div class="bar">
+      <input type="text" id="q" placeholder="search customer / shipper / platform / notes…">
+      <button class="chip" id="predChip" title="Show or hide go-live estimates. History keeps being recorded either way, so predictions improve in the background.">predictions: off</button>
+      <button class="btn" id="exportPipeBtn" style="padding:8px 12px" title="Download every connection currently in the pipeline (queue, development, testing, ready)">⤓ Export pipeline CSV</button>
+    </div>
+    <div id="board"></div>
+  </div>
+
+  <div id="pageHist" style="display:none"></div>
+  <div id="pageAdmin" style="display:none"></div>
+</div>
+
+<!-- new request modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3>New EDI Request</h3>
+    <div class="grid2">
+      <div class="f"><label>Customer</label><input id="m_cust" placeholder="Carrier / customer name"></div>
+      <div class="f"><label>EDI Platform</label><input id="m_plat" placeholder="e.g. Uber Freight, E2Open, Ryder"></div>
+      <div class="f"><label>EDI Shipper</label><input id="m_ship" placeholder="Shipper name"></div>
+      <div class="f"><label>Transaction types</label><input id="m_txn" placeholder="204, 990, 214, 210"></div>
+      <div class="f"><label>Toro IM/CS Lead</label><input id="m_lead" placeholder="Lead name"></div>
+      <div class="f"><label>Current owner</label><input id="m_owner" placeholder="Owner name"></div>
+      <div class="f"><label>Ball in court</label><input id="m_ball" placeholder="Who owns the current step?"></div>
+      <div class="f"><label>Carrier SCAC</label><input id="m_scac" placeholder="SCAC code"></div>
+      <div class="f"><label>Shipper ISA</label><input id="m_isa" placeholder="ISA ID"></div>
+      <div class="f"><label>Customer contact</label><input id="m_contact" placeholder="name@customer.com"></div>
+      <div class="f full"><label>First note</label><textarea id="m_note" rows="3" placeholder="Kickoff email to be sent…"></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="mCancel">Cancel</button>
+      <button class="btn primary" id="mSave">Add to Queue</button>
+    </div>
+  </div>
+</div>
+<!-- what-if prediction modal -->
+<div class="overlay" id="overlay2">
+  <div class="modal" style="width:520px">
+    <h3>Predict a Connection</h3>
+    <div class="sec-sub" style="margin:-6px 0 14px">doesn't create a request — estimates as if this connection joined the back of the queue today, given current testing load, the queue ahead, and shipper/platform history</div>
+    <div class="grid2">
+      <div class="f"><label>EDI Platform</label><input id="p_plat" placeholder="e.g. Uber Freight, E2Open, Ryder"></div>
+      <div class="f"><label>EDI Shipper</label><input id="p_ship" placeholder="Shipper name"></div>
+    </div>
+    <div id="p_result"></div>
+    <div class="modal-foot">
+      <button class="btn" id="pCancel">Close</button>
+      <button class="btn primary" id="pRun">Run Prediction</button>
+    </div>
+  </div>
+</div>
+<!-- sign-in gate -->
+<div class="gate" id="gate" style="display:none">
+  <div class="gate-card">
+    <small>Toro TMS · Orderful Pipeline</small>
+    <h2>EDI <em>Dashboard</em></h2>
+    <p>Access is restricted to <b>Toro TMS team members</b>. When prompted, make sure to sign in with your <b>@torotms.com</b> email address. Guest emails approved by an admin can also sign in. One account per email.</p>
+    <label>Work email</label><input id="g_email" placeholder="you@torotms.com" autocomplete="email">
+    <label>Password</label><input id="g_pass" type="password" placeholder="••••••••" autocomplete="current-password">
+    <div id="g_confirm_wrap" style="display:none"><label>Confirm password</label><input id="g_pass2" type="password" placeholder="••••••••" autocomplete="new-password"></div>
+    <div class="gate-err" id="g_err"></div>
+    <button class="btn primary" id="g_go" style="width:100%;padding:13px">Continue</button>
+    <div style="font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);margin-top:12px;line-height:1.6">First time? Enter your email and a new password (8+ characters) and an account is created for you. Forgot your password? Ask the admin to delete your account so you can re-register.</div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* =================== CONFIGURE ME — two values from Supabase (see README step 2) =================== */
+const SUPABASE_URL = "https://biegbknsbhnsugtmvvbo.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_UMygs3Gh0DJUNgCoKRVL5w_FCSIk0-E";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+window.storage = {
+  async get(k, shared){
+    if(!shared){ const v = localStorage.getItem("edi:"+k); if(v==null) throw new Error("missing"); return {value:v}; }
+    const {data, error} = await sb.from("kv").select("value").eq("key", k).maybeSingle();
+    if(error) throw error; if(!data) throw new Error("missing");
+    return {value: data.value};
+  },
+  async set(k, v, shared){
+    if(!shared){ localStorage.setItem("edi:"+k, v); return; }
+    const {error} = await sb.from("kv").upsert({key:k, value:v, updated_at:new Date().toISOString()});
+    if(error) throw error;
+  },
+  async delete(k, shared){
+    if(!shared){ localStorage.removeItem("edi:"+k); return; }
+    const {error} = await sb.from("kv").delete().eq("key", k);
+    if(error) throw error;
+  }
+};
+</script>
+<script>
+/* ============================================================
+   EDI Dashboard — repository, queue, capacity limits,
+   status history + go-live predictions
+   ============================================================ */
+const KEY = "edi-dashboard-v3";
+const OLD_KEYS = ["edi-dashboard-v2"];
+const STATUSES = ["New Request","Waiting","In Development","In Testing","Ready to Go Live","Live","Inactive"];
+const QUEUED = s => s==="New Request" || s==="Waiting";
+const DEFAULTS = { "In Development": 10, "In Testing": 28 };  // fallback estimates (days) until real history accumulates
+let S = null;
+let UI = { tab:"pipe", q:"", open:{}, hopen:{}, editStats:{platform:false, shipper:false}, predOne:{} };
+const uid = () => "c" + Math.random().toString(36).slice(2,9) + Date.now().toString(36);
+const todayISO = () => new Date().toISOString().slice(0,10);
+const $ = id => document.getElementById(id);
+const esc = s => String(s||"").replace(/[&<>"]/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const lastDate = c => c.updates.length ? c.updates[0].d : null;
+const daysBetween = (a,b) => Math.max(0, Math.round((new Date(b) - new Date(a)) / 864e5));
+const daysAgo = d => daysBetween(d, todayISO());
+const fmtD = d => new Date(d+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+const addDays = n => { const d = new Date(); d.setDate(d.getDate()+Math.round(n)); return d.toISOString().slice(0,10); };
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none", 4500); }
+
+/* ===================== seed (from the spreadsheet) ===================== */
+function seed(){
+  // legacy = the old combined "Vendor / EDI Provider / Shipper" string, used to migrate earlier saves
+  const C = o => ({id:uid(), platform:"", txn:"", lead:"", owner:"", ball:"", scac:"", isa:"", contact:"", queue:null, updates:[], ...o,
+                   history: o.history || [{st:o.status, at:(o.updates && o.updates.length ? o.updates[o.updates.length-1].d : todayISO())}]});
+  const u = (d,t) => ({d,t});
+  return { capTest:5, capDev:3, showPred:false, conns:[
+  /* queue (waiting) */
+  C({customer:"Leahy", shipper:"Brenntag", platform:"Transplace", legacy:"Brenntag - Transplace", status:"Waiting", queue:1, updates:[u("2025-08-15","Waiting for follow-up on Amar's unanswered emails.")]}),
+  C({customer:"Leahy", shipper:"Coastal", platform:"Transplace", legacy:"Coastal - Transplace", status:"Waiting", queue:2, updates:[u("2025-08-15","Waiting for follow-up on Amar's unanswered emails.")]}),
+  C({customer:"Leahy", shipper:"Univar", platform:"SAP", legacy:"Univar - SAP", status:"Waiting", queue:3, updates:[u("2025-08-15","Waiting for follow-up on Amar's unanswered emails.")]}),
+  C({customer:"Sindle", shipper:"Univar Solutions", platform:"e2Open", legacy:"Univar Solutions (e2Open)", status:"Waiting", queue:4, ball:"e2Open",
+     updates:[u("2025-08-29","Blocked on e2Open; billing paused Sep 1. Was delayed until Feb 2026.")]}),
+  C({customer:"Shelbyville Expediting Services Inc.", shipper:"NIFCO", platform:"Oracle", legacy:"Oracle / NIFCO", status:"Waiting", queue:5, txn:"810", lead:"Antonio", ball:"Shipper", owner:"priyasoni@orderful.com",
+     updates:[u("2026-03-30","Shipper only receives 810s. Waiting on their guidelines — we may not be able to support sending this if it's too much work.")]}),
+  C({customer:"Kaufman Transportation Service Inc", shipper:"Syngenta", platform:"E2Open", legacy:"Syngenta", status:"Waiting", queue:6, ball:"Toro", owner:"Carmine Cultrona", scac:"KMNT", isa:"124215133",
+     updates:[u("2026-05-15","Danny to ask if they've signed up for the E2Open program on next call."), u("2026-04-10","Carmine to send out the E2Open survey. Follow-up sent 4/09.")]}),
+
+  /* in development */
+  C({customer:"Sindle Trucking", shipper:"Univar Solutions", platform:"E2Open ENet", legacy:"Univar Solutions", status:"In Development", txn:"204, 997, 990, 214, 210", lead:"Marco", ball:"Shipper", owner:"Jayme", scac:"SIKG", isa:"E2NETP",
+     updates:[u("2026-05-26","Univar requires a 990 in response to update-204 (04) tenders. Additional dev work needed — ~2 weeks. Check by 6/9."),
+              u("2026-05-20","New E2Open ENet integration made. Connection created, 204 resent successfully, 990 delivered. GS-received issue resolved by Priya."),
+              u("2026-05-11","Priya confirmed the 204 was received. Can't create EDI connection — no EDI Partner option for E2open ENet. Posted in #EDI.")],
+     history:[{st:"In Development", at:"2026-05-08"}]}),
+
+  /* in testing (5 = at current limit) */
+  C({customer:"Kaufman Transportation Service", shipper:"Bayer", platform:"AS2 (direct)", legacy:"Bayer", status:"In Testing", txn:"204/990/214", lead:"Danny", ball:"Toro", owner:"Jayme", scac:"KMNT", isa:"PBCCLNT528",
+     updates:[u("2026-05-15","Finishing eng work — may slide into next week."),
+              u("2026-05-08","Eng work needed on Toro side. ETA sometime next week."),
+              u("2026-04-10","Engineering to copy trailer number from the 204 into the 214; also need to disable AT8.")],
+     history:[{st:"In Testing", at:"2026-04-01"}]}),
+  C({customer:"Sindle Trucking", shipper:"BASF", platform:"Uber Freight", legacy:"BASF / Uber", status:"In Testing", txn:"204, 997, 990, 214, 210", lead:"Marco", ball:"Toro", owner:"Taeho Choi", scac:"SIKG", isa:"UBERTPLC",
+     updates:[u("2026-05-28","210 error changed to \"Failed to create transaction in Orderful.\" Tried a new invoice number — error persists. Updated Slack."),
+              u("2026-05-20","Recreated the invoice, tried sending 210. Error: missing volume or volume unit."),
+              u("2026-05-11","Gina asked to send CP instead of AF for the pickup stop. Cass Motor Freight (CASSMTRFRT) added to EDI config.")],
+     history:[{st:"In Testing", at:"2026-04-20"}]}),
+  C({customer:"Sindle Trucking", shipper:"Brenntag Southwest", platform:"Uber Freight", legacy:"Brenntag Southwest / Uber", status:"In Testing", txn:"204, 997, 990, 214, 210", lead:"Marco", ball:"Toro", owner:"Taeho Choi", scac:"SIKG", isa:"UBERTPLC",
+     updates:[u("2026-05-27","204 accepted, 990 sent, 214s sent. Email thread updated."),
+              u("2026-05-08","Tests sent. Waiting on 210 support.")],
+     history:[{st:"In Testing", at:"2026-04-20"}]}),
+  C({customer:"R&Y Castellanos", shipper:"Goodyear", platform:"AS2 (direct)", legacy:"Goodyear", status:"In Testing", txn:"204/990/214", lead:"Daniel", ball:"Toro", owner:"Taeho Choi", scac:"CRYT",
+     updates:[u("2026-05-28","Certificate issue might be resolved. Pending 990 delivery confirmation from Goodyear."),
+              u("2026-05-11","990 failed to deliver — expired SSL cert on the AS2 series per Priya. Posted in #EDI."),
+              u("2026-05-08","Connection set up in staging; 204 resent and accepted, 990 sent.")],
+     history:[{st:"In Testing", at:"2026-05-08"}]}),
+  C({customer:"B&L Transport", shipper:"ProTrans", platform:"SFTP (direct)", legacy:"ProTrans", status:"In Testing", txn:"204, 214", lead:"Marco", ball:"Toro/Shipper", owner:"Taeho Choi", scac:"BLTI",
+     updates:[u("2026-05-26","ProTrans working on creating SFTP — will update the email thread when the 204 tender is created."),
+              u("2026-05-21","Pricing agreed with B&L; gave Marco contact and spec. Starting email chain.")],
+     history:[{st:"In Testing", at:"2026-05-21"}]}),
+
+  /* ready to go live */
+  C({customer:"R&K Trucking", shipper:"General Mills", platform:"", legacy:"General Mills", status:"Ready to Go Live", txn:"204/990/214", lead:"Tyler", ball:"Shipper", owner:"Carmine Cultrona", scac:"RNKT", isa:"9251190000",
+     updates:[u("2026-05-08","Jayme sent the 210 from his local dev env."),
+              u("2026-04-30","Staging tender/offer missing, order details wiped — no longer tied to EDI; can't send a 210."),
+              u("2026-04-24","Gen Mills: run a new shipment Monday — 204/990/210 plus 214 for actual ship, actual delivery, departure from final.")],
+     history:[{st:"In Testing", at:"2026-03-25"},{st:"Ready to Go Live", at:"2026-04-10"}]}),
+  C({customer:"Sindle Trucking", shipper:"Pilot Chemical", platform:"Uber Freight", legacy:"Pilot / Uber", status:"Ready to Go Live", txn:"204, 997, 990, 214, 210", lead:"Marco", ball:"Toro", owner:"Taeho Choi", scac:"SIKG", isa:"UBERTPLC",
+     updates:[u("2026-05-11","210 sent (Toro invoice). Email thread updated."),
+              u("2026-05-01","Connection created with existing SIKG account; 204 resent, 990 + 214s (appt, ETA, check-in/out) sent.")],
+     history:[{st:"In Testing", at:"2026-04-20"},{st:"Ready to Go Live", at:"2026-05-11"}]}),
+  C({customer:"Blachowske Trucking", shipper:"BASF", platform:"Uber Freight", legacy:"BASF / Uber", status:"Ready to Go Live", lead:"Daniel", ball:"Shipper", owner:"Carmine Cultrona", scac:"BLHW", isa:"UBERTPLC",
+     updates:[u("2026-05-28","Jayme added Transplace ISA, updated connection, resent 204 → accepted, 990 + 214s sent. 210 issue fixed via guide rule."),
+              u("2026-05-15","Taeho to set up customer in staging and begin testing.")],
+     history:[{st:"In Testing", at:"2026-05-15"},{st:"Ready to Go Live", at:"2026-05-28"}]}),
+
+  /* live (history page) */
+  ...[
+   ["All State Tank Lines","Chevron Oronite","Ryder","Ryder (Chevron Oronite)","204/990/214","Carmine Cultrona","Toro","Jayme Deffenbaugh","ASKE","006922827CHO1","2026-04-17","4/17: AA sent OK, but X3/AF error. AB/X1/D1 not yet attempted.","2026-04-04","2026-04-17"],
+   ["All State Tank Lines","Chevron Fuels","Schneider","Schneider (Chevron Fuels)","204/990/214","Carmine Cultrona","Shipper","Carmine Cultrona","ASKE","SNFO","2026-05-15","Expected go-live 5/20. Status sequence AG → X3/CP → X1/D1; AF disabled.","2026-03-25","2026-05-20"],
+   ["Channel Islands","Maersk","AS2 (direct)","Maersk","204/990/214","Danny","Shipper","Jayme","","","2026-04-10","Go-live enabled 4/08 for 204/990/214; no tenders received yet.","2026-02-17","2026-04-08"],
+   ["Channel Islands","Chaquita Express","E2Open","Chaquita Express / E2Open","204/990/214","Danny","Shipper","Jayme","","","2026-03-02","Need to figure out their SCAC discrepancy.","2026-02-01","2026-03-02"],
+   ["R&K Trucking","Uber Freight (various)","Uber Freight","Uber Freight","204/990/214","Tyler","Carrier","Jayme","","","2026-03-20","Confirm go-live date.","2026-02-15","2026-03-20"],
+   ["Freerksen","Daikin","Ruan","Daikin Ruan","","Daniel","Shipper","Jayme","","","2026-01-30","210 passed — EDI testing complete. Checking when to go live.","2025-12-15","2026-01-30"],
+   ["Lynch","Sonoco","","Sonoco","204/990/214","","Shipper","Jayme","","","2026-02-13","Priya checking on Sonoco response; X6 test transaction pending.","2026-01-10","2026-02-13"],
+   ["Lynch","Sappi Paper","","Sappi Paper","","","Toro","","","","2026-02-13","Go-live ready 2/13. 214s approved after follow-up.","2025-12-20","2026-02-13"],
+   ["Lynch","Poland Springs","Uber Freight","Uber Freight (Poland Springs)","","","","","","","2025-11-14","Config merged; test files ready; confirming if 210s in scope.","2025-10-20","2025-11-14"],
+   ["RLC","Phillips 66","","Phillips 66","210","","Toro","Jayme","","","2026-01-30","Priya might be able to fix the staging 210 (from sync).","2025-11-21","2026-01-30"],
+   ["RLC","Delek","","Delek","210","","Toro","Mike/Jayme","","","2025-11-21","Toro not getting 204s but needs to generate a 210 — feature dev on Toro side.","2025-11-01","2025-11-21"],
+   ["Cass","Bello Tank","Princeton","Bello Tank / Princeton","","","Provider","Princeton","","","2025-11-21","990s confirmed; waiting on Princeton to confirm 214s.","2025-10-13","2025-11-21"],
+   ["CSP Delivery","US Bank","","US Bank","210","Marco","","","","","2025-11-14","Test file approved; go-live to be scheduled with Marco.","2025-10-10","2025-11-14"],
+   ["QUICK-WAY INC","Dow","Elimica","Dow / Elimica","","","Toro","IM Team","","","2025-10-24","Went live 10/27 with onsite onboarding.","2025-09-25","2025-10-27"],
+   ["Crossroads Midwest","CNH","OpenText VAN","CNH","204, 990, 214","","","","","","2025-09-26","Live but no live tenders yet — lanes expected post-RFP.","2025-07-01","2025-09-26"],
+   ["5 Ds Transportation","Wells (Blue Bunny)","","Wells Bluebunny","204, 214, 990, 210","","","","","","2025-06-30","","2025-03-21","2025-06-30"],
+   ["KForce Express Inc","CH Robinson","CH Robinson","CH Robinson","204, 214, 990, 210","","","","","","2025-06-27","","2025-05-16","2025-06-27"],
+   ["5 Ds Transportation","Greater Omaha","","Greater Omaha","204, 214, 990, 210","","","","","","2025-06-20","","2025-03-21","2025-06-20"],
+   ["Beck","Shurtape","","Shurtape","204, 214, 864, 990","","","","","","2025-05-13","","2025-03-21","2025-05-13"],
+   ["CSP Delivery","Polaris","Penske","Penske / Polaris","204, 214, 990","","","","","","2025-01-01","","2023-07-01","2023-08-15"],
+   ["Heck Farms (Toro TMS)","Winfield (Land O' Lakes)","","Winfield (Land O' Lakes)","204, 214, 990, 210","","","","","","2025-01-01","","2024-01-04","2024-02-05"],
+   ["Heck Farms","ICL","Sheer Logistics","ICL / Sheer Logistics","204, 214, 990, 210","","","","","","2025-01-01","","2024-01-25","2024-04-18"],
+   ["Bessie Liquids","Syngenta","E2Open","E2Open / Syngenta","204, 214, 990, 210","","","","","","2025-01-01","","2024-03-19","2024-04-12"],
+   ["River Run","Daikin","MercuryGate","MercuryGate / Daikin","204, 214, 990","","","","","","2025-01-01","","2024-03-01","2024-04-30"],
+   ["River Run","Daikin","Trax","Trax / Daikin","210","","","","","","2025-01-01","","2024-09-01","2025-02-01"],
+   ["J Dieter","US Cold","MercuryGate","Mercury Gate / US Cold","204, 214, 990","","","","","","2025-01-01","","2024-06-10","2024-07-01"],
+   ["J Dieter","Kerry Ingredients","E2Open","E2Open / Kerry Ingredients","204, 214, 990, 210","","","","","","2025-01-01","","2024-06-28","2024-07-12"],
+   ["Beck","AMI","Ryder","Ryder / AMI","204, 214, 990, 210","","","","","","2025-01-01","","2024-05-21","2024-07-15"],
+  ].map(a => C({customer:a[0], shipper:a[1], platform:a[2], legacy:a[3], txn:a[4], lead:a[5], ball:a[6], owner:a[7], scac:a[8], isa:a[9],
+     status:"Live", updates: a[11] ? [u(a[10], a[11])] : [u(a[10], "Live.")],
+     history:[{st:"In Testing", at:a[12]}, {st:"Live", at:a[13]}]})),
+
+  /* inactive */
+  ...[
+   ["DuPont Motor Lines","Nestle Purina","OpenText","Nestle Purina","2026-04-10","Turned off after go-live-ready was enabled 4/09."],
+   ["DuPont Motor Lines","Midland Transport","","Midland Transport","2026-04-10","Still waiting on final guidelines when turned off."],
+   ["All State Tank Lines Inc","World Fuel Services","","World Fuel Services","2026-03-31","Doesn't appear to support EDI — CSV file only."],
+   ["Hodum","Nucor","","Unknown (Nucor)","2025-10-17","Connection partner unknown."],
+   ["Legacy Express","MasterBrand","","MasterBrand","2025-05-02",""],["Max Hughes","BigLots","","BigLots","2025-01-01",""],["Max Hughes","KBX","","KBX","2025-01-01",""],
+   ["Bright","UHaul","","UHaul","2025-01-01",""],["Barstow","Hudsonville","E2Open","E2Open / Hudsonville","2025-01-01",""],["River Run","Sanofi","IBM","IBM / Sanofi","2025-01-01",""],
+   ["J Dieter","Smithfield","","Smithfield","2025-01-01",""],["CCL","Bimbo Bakeries","","Bimbo Bakeries","2025-01-01",""],["CMM Trucking","(unknown)","E2Open","E2Open","2025-01-01",""],
+   ["Sindle","(unknown)","Uber Freight","Uber Freight","2025-01-01",""],["CCL","Caterpillar","","Caterpillar","2025-01-01",""],
+   ["J Wolf Services Inc","CH Robinson","CH Robinson","CH Robinson","2025-08-06","Turned off 8/6/25 (confirmed by Orderful support)."],
+   ["Legacy Express","Ford","Penske","Penske / Ford","2025-08-06","Turned off 8/6/25 (confirmed by Orderful support)."],["Legacy Express","Rivian","","Rivian","2025-05-01",""],
+   ["5 Ds Transportation","UPS","Coyote","Coyote / UPS","2025-01-01",""],["Cordova","Ring Container","E2Open","E2Open / Ring Container","2025-01-01",""],
+   ["Cordova","Motts","Ryder","Ryder / Motts","2025-01-01",""],["Cordova","American Bottling Co","Ryder","Ryder / American Bottling Co","2025-01-01",""],
+   ["Cordova","Dr. Pepper Snapple","Ryder","Ryder / Dr. Pepper Snapple","2025-01-01",""],["Cordova","Keurig","Ryder","Ryder / Keurig","2025-01-01",""],
+   ["Cordova","Graham","CH Robinson","CH Robinson / Graham","2025-01-01",""],["Pope Transport","Coca-Cola","","Coca-Cola","2025-01-01",""],
+   ["CCL","Bimbo","","Bimbo","2025-01-01",""],["Pella Corporation","Pella","Oracle","Oracle / Pella","2025-01-01",""],
+   ["CJI","CH Robinson","CH Robinson","CH Robinson","2025-01-01",""],["Pope Transport","Armada","","Armada","2025-01-01",""],
+  ].map(a => C({customer:a[0], shipper:a[1], platform:a[2], legacy:a[3], status:"Inactive", updates:[u(a[4], a[5] || "Turned off / no longer needed.")]})),
+  ]};
+}
+
+/* ===================== persistence + migration ===================== */
+async function load(){
+  // team repository lives in SHARED storage so every signed-in teammate sees the same data
+  try{ const r = await window.storage.get(KEY, true); S = JSON.parse(r.value); }
+  catch(e){
+    let old = null;
+    try{ const r = await window.storage.get(KEY); old = JSON.parse(r.value); }catch(e1){}   // earlier personal-scope save
+    if(!old) for(const k of OLD_KEYS){
+      try{ const r = await window.storage.get(k); old = JSON.parse(r.value); break; }catch(e2){}
+      try{ const r = await window.storage.get(k, true); old = JSON.parse(r.value); break; }catch(e3){}
+    }
+    S = old ? (Array.isArray(old.conns) && old.capTest ? old : migrate(old)) : seed();
+    await persist();
+  }
+  if(!S || !Array.isArray(S.conns)){ S = seed(); await persist(); }
+  S.hiddenStats = S.hiddenStats || {platform:[], shipper:[]};
+}
+function migrate(old){
+  const fresh = seed();
+  const byLegacy = {};
+  fresh.conns.forEach(c => { byLegacy[(c.customer+"|"+(c.legacy||"")).toLowerCase()] = c; });
+  const conns = (old.conns||[]).map(o=>{
+    const m = byLegacy[((o.customer||"")+"|"+(o.shipper||"")).toLowerCase()];
+    return { id:o.id||uid(), customer:o.customer||"", shipper: m? m.shipper : (o.shipper||""), platform: m? m.platform : "",
+      legacy:o.shipper||"", txn:o.txn||"", lead:o.lead||"", owner:o.owner||"", ball:o.ball||"", scac:o.scac||"", isa:o.isa||"",
+      contact:o.contact||"", status:o.status||"New Request", queue:o.queue??null, updates:o.updates||[],
+      history: m? m.history : [{st:o.status||"New Request", at:(o.updates&&o.updates.length?o.updates[o.updates.length-1].d:todayISO())}] };
+  });
+  return { capTest: old.capacity || 5, capDev: 3, showPred:false, conns };
+}
+async function persist(){
+  try{ await window.storage.set(KEY, JSON.stringify(S), true); }
+  catch(e){ console.error(e); toast("⚠ Couldn't save — changes may not persist"); }
+}
+
+/* ===================== accounts (email + password, one per email) ===================== */
+const SESSION_KEY = "edi-session";
+const AUTH_KEY = "edi-auth";
+const ADMIN_EMAIL = "ccultrona@torotms.com";
+let USER = null, AUTH = {users:{}, allow:[]};
+const isAdmin = () => !!USER && USER.email === ADMIN_EMAIL;
+const norm = e => (e||"").trim().toLowerCase();
+async function loadAuth(){
+  try{ const r = await window.storage.get(AUTH_KEY, true); AUTH = JSON.parse(r.value); }
+  catch(e){ AUTH = {users:{}, allow:[]}; }
+  AUTH.users = AUTH.users || {}; AUTH.allow = AUTH.allow || [];
+}
+async function saveAuth(){
+  try{ await window.storage.set(AUTH_KEY, JSON.stringify(AUTH), true); }
+  catch(e){ console.error(e); toast("⚠ Couldn't save account data"); }
+}
+async function sha256(t){
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+const randSalt = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join("");
+const eligible = e => /^[a-z0-9._%+-]+@torotms\.com$/.test(e) || AUTH.allow.includes(e);
+async function getSession(){
+  try{ const r = await window.storage.get(SESSION_KEY); return JSON.parse(r.value); }catch(e){ return null; }
+}
+async function gateContinue(){
+  const say = (m, info) => { const e=$("g_err"); e.textContent=m; e.style.color = info ? "var(--teal)" : "var(--red)"; };
+  const email = norm($("g_email").value), pass = $("g_pass").value;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return say("Enter a valid email address.");
+  if(!pass) return say("Enter your password.");
+  await loadAuth();
+  const acct = AUTH.users[email];
+  if(acct){
+    const h = await sha256(acct.salt + pass);
+    if(h !== acct.hash) return say("Incorrect password for this account.");
+    return finishSignIn(email);
+  }
+  if(!eligible(email)) return say("Access is restricted to @torotms.com emails and admin-approved guest emails.");
+  if($("g_confirm_wrap").style.display === "none"){
+    $("g_confirm_wrap").style.display = "";
+    $("g_go").textContent = "Create Account";
+    return say("No account for this email yet — confirm your password to create one.", true);
+  }
+  if(pass.length < 8) return say("Password must be at least 8 characters.");
+  if(pass !== $("g_pass2").value) return say("Passwords don't match.");
+  await loadAuth();                                   // re-check just before writing: one account per email
+  if(AUTH.users[email]) return say("An account already exists for this email — sign in instead.");
+  const salt = randSalt();
+  AUTH.users[email] = { salt, hash: await sha256(salt + pass), createdAt: todayISO() };
+  await saveAuth();
+  toast("Account created for " + email);
+  return finishSignIn(email);
+}
+async function finishSignIn(email){
+  USER = { email };
+  try{ await window.storage.set(SESSION_KEY, JSON.stringify(USER)); }catch(e){}
+  showApp(); await load(); render();
+}
+async function signOut(){
+  try{ await window.storage.delete(SESSION_KEY); }catch(e){}
+  USER = null; location.reload();
+}
+function showApp(){
+  $("gate").style.display = "none";
+  const w = $("who");
+  w.innerHTML = `signed in as <b>${esc(USER.email)}</b>${isAdmin()?" · admin":""}`;
+  $("tabAdmin").style.display = isAdmin() ? "" : "none";
+}
+
+/* ===================== core selectors ===================== */
+const inStatus = s => S.conns.filter(c=>c.status===s);
+const testing = () => inStatus("In Testing");
+const developing = () => inStatus("In Development");
+const queue = () => S.conns.filter(c=>QUEUED(c.status)).sort((a,b)=>(a.queue??1e9)-(b.queue??1e9));
+function renumberQueue(){ queue().forEach((c,i)=> c.queue = i+1); }
+function isStale(c){ const d=lastDate(c); return d && daysAgo(d)>14 && !["Live","Inactive"].includes(c.status); }
+const enteredCurrent = c => (c.history && c.history.length) ? c.history[c.history.length-1].at : lastDate(c) || todayISO();
+const elapsedInStatus = c => daysAgo(enteredCurrent(c));
+
+/* ===================== history / duration stats ===================== */
+// every completed stint: {customer, shipper, platform, status, entered, left, days}
+function allStints(includeOpen){
+  const rows = [];
+  for(const c of S.conns){
+    const h = c.history || [];
+    for(let i=0;i<h.length;i++){
+      const left = (i+1<h.length) ? h[i+1].at : null;
+      if(!left && !includeOpen) continue;
+      rows.push({ id:c.id, customer:c.customer, shipper:c.shipper, platform:c.platform,
+        status:h[i].st, entered:h[i].at, left, days: left ? daysBetween(h[i].at, left) : daysAgo(h[i].at), open: !left });
+    }
+  }
+  return rows;
+}
+function avgOf(rows){ return rows.length ? rows.reduce((a,r)=>a+r.days,0)/rows.length : null; }
+// Predicted duration of `status` for connection c.
+// 1) exact shipper+platform history → its average
+// 2) otherwise blend a platform estimate and a shipper estimate (averaged) — each one uses its
+//    own history if it exists, or the OVERALL average for that stage when it doesn't
+// 3) fixed default only when no history of that stage exists anywhere yet
+function predict(c, status){
+  const done = allStints(false).filter(r=>r.status===status && r.days>0);
+  const eq = (a,b)=> a && b && a.trim().toLowerCase()===b.trim().toLowerCase();
+  if(!done.length) return {days: DEFAULTS[status]||14, basis: "default — no "+status.toLowerCase()+" history recorded yet"};
+  const overall = avgOf(done);
+  const both = done.filter(r=>eq(r.platform,c.platform) && eq(r.shipper,c.shipper));
+  if(both.length) return {days: avgOf(both), basis: `this shipper + platform (${both.length})`};
+  const pRows = done.filter(r=>eq(r.platform,c.platform));
+  const sRows = done.filter(r=>eq(r.shipper,c.shipper));
+  if(!pRows.length && !sRows.length) return {days: overall, basis: `overall average (${done.length})`};
+  const pEst = pRows.length ? avgOf(pRows) : overall;
+  const sEst = sRows.length ? avgOf(sRows) : overall;
+  const pB = pRows.length ? `${c.platform} (${pRows.length})` : "overall avg";
+  const sB = sRows.length ? `${c.shipper} (${sRows.length})` : "overall avg";
+  return {days: (pEst + sEst) / 2, basis: `platform: ${pB} · shipper: ${sB}`};
+}
+const daysUntil = d => Math.max(0, daysBetween(todayISO(), d));
+// Remaining days for each connection currently in testing — a manual override date wins
+function testingEnds(){
+  return testing().map(c => c.predOverride ? daysUntil(c.predOverride)
+                                           : Math.max(predict(c,"In Testing").days - elapsedInStatus(c), 1));
+}
+// Shared scheduler: walks the queue in order; each connection waits for a testing slot
+// (slots are held by current testing items and by everything ahead in the queue),
+// does dev while waiting, then occupies a slot for its testing estimate.
+// A manual override pins that connection's live date AND frees its slot on that date,
+// so overrides ripple into every estimate behind them.
+function simulate(extra){
+  const cap = Math.max(1, S.capTest);
+  const ends = testingEnds();
+  const step = c => {
+    if(c.predOverride){
+      const live = daysUntil(c.predOverride);
+      ends.push(live);
+      return {date: c.predOverride, days: live, basis: "manual override", override: true};
+    }
+    ends.sort((a,b)=>a-b);
+    const slot = ends.length >= cap ? ends[ends.length - cap] : 0;
+    const dev = predict(c,"In Development"), test = predict(c,"In Testing");
+    const enter = Math.max(slot, dev.days);   // dev work runs while waiting in line
+    const live = enter + test.days;
+    ends.push(live);
+    return {date: addDays(live), days: live, basis: test.basis, wait: slot, dev, test, enter};
+  };
+  const etas = {};
+  for(const c of queue()) etas[c.id] = step(c);
+  return {etas, phantom: extra ? step(extra) : null};
+}
+function queueETAs(){ return simulate(null).etas; }
+
+/* ===================== mutations ===================== */
+function findC(id){ return S.conns.find(x=>x.id===id); }
+function stamp(text){ const now=new Date(); return {d:todayISO(), tm: now.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}), by: USER ? USER.email.split("@")[0] : "", t:text}; }
+async function addNote(id){
+  const ta = $("note-"+id); const c = findC(id);
+  if(!c || !ta || !ta.value.trim()) return;
+  c.updates.unshift(stamp(ta.value.trim()));
+  await persist(); render(); toast("Note added · stamped " + fmtD(todayISO()));
+}
+async function setStatus(id, st){
+  const c = findC(id); if(!c || c.status===st) return;
+  if(st==="In Testing" && testing().length >= S.capTest){
+    toast(`Testing is at its limit (${testing().length}/${S.capTest}). Finish one or raise the limit.`); render(); return;
+  }
+  if(st==="In Development" && developing().length >= S.capDev){
+    toast(`Development is at its limit (${developing().length}/${S.capDev}). Finish one or raise the limit.`); render(); return;
+  }
+  const wasTesting = c.status==="In Testing";
+  const from = c.status; c.status = st;
+  if(QUEUED(st) && c.queue==null) c.queue = queue().length + 1;
+  if(!QUEUED(st)) c.queue = null;
+  renumberQueue();
+  c.history = c.history || []; c.history.push({st, at: todayISO()});
+  c.updates.unshift(stamp(`Status changed: ${from} → ${st}.`));
+  await persist(); render();
+  if(st==="Live"){ toast(`${c.customer} ↔ ${c.shipper} is LIVE — moved to History & Analytics.`); }
+  else if(wasTesting && testing().length < S.capTest){
+    const nxt = queue()[0];
+    toast(nxt ? `Testing slot open (${testing().length}/${S.capTest}). Next in queue: ${nxt.customer} ↔ ${nxt.shipper}`
+              : `Testing slot open (${testing().length}/${S.capTest}). Queue is empty.`);
+  } else if(st==="In Testing"){ toast(`Moved to testing (${testing().length}/${S.capTest}).`); }
+}
+async function delConn(id, btn){
+  const c = findC(id); if(!c) return;
+  if(btn && !btn.dataset.armed){
+    btn.dataset.armed="1"; btn.textContent="⚠ click again to delete"; btn.classList.add("armed");
+    setTimeout(()=>{ if(btn.isConnected){ btn.dataset.armed=""; btn.textContent="✕ delete connection"; btn.classList.remove("armed"); } }, 4000);
+    return;
+  }
+  S.conns = S.conns.filter(x=>x.id!==id); delete UI.open[id]; delete UI.hopen[id];
+  renumberQueue(); await persist(); render();
+  toast(`Deleted ${c.customer} ↔ ${c.shipper}`);
+}
+async function moveQ(id, dir){
+  const q = queue(); const i = q.findIndex(c=>c.id===id); const j = i+dir;
+  if(i<0||j<0||j>=q.length) return;
+  [q[i].queue, q[j].queue] = [q[j].queue, q[i].queue];
+  await persist(); render();
+}
+
+/* ===================== render: pipeline ===================== */
+function kpiHTML(){
+  const t=testing().length, d=developing().length;
+  const stale = S.conns.filter(isStale).length;
+  return [
+    {n: queue().length, l:"in queue", c:"var(--violet)"},
+    {n: `${d}/${S.capDev}`, l:"in dev / limit", c: d>=S.capDev?"var(--red)":"var(--teal)"},
+    {n: `${t}/${S.capTest}`, l:"in testing / limit", c: t>=S.capTest?"var(--red)":"var(--blue)"},
+    {n: inStatus("Ready to Go Live").length, l:"ready to go live", c:"var(--green)"},
+    {n: stale, l:"stale >14 days", c:"var(--red)"},
+  ].map(i=>`<div class="kpi" style="--c:${i.c}"><div class="n">${i.n}</div><div class="l">${i.l}</div></div>`).join("");
+}
+function tagsHTML(c){
+  return [
+    c.ball ? `<span class="tag ball">ball: ${esc(c.ball)}</span>` : "",
+    c.owner ? `<span class="tag">owner: ${esc(c.owner)}</span>` : "",
+    c.lead ? `<span class="tag">lead: ${esc(c.lead)}</span>` : "",
+    c.txn ? `<span class="tag">${esc(c.txn)}</span>` : "",
+    c.scac ? `<span class="tag">SCAC ${esc(c.scac)}</span>` : "",
+    c.isa ? `<span class="tag">ISA ${esc(c.isa)}</span>` : "",
+  ].join("");
+}
+function shipLine(c){
+  return `<b>${esc(c.shipper||"—")}</b>${c.platform?` <span class="via">via ${esc(c.platform)}</span>`:""}`;
+}
+function expandedHTML(c){
+  return `<div class="x-body">
+    <div class="x-edit">
+      <div><label>Status</label><select data-act="status" data-id="${c.id}">${STATUSES.map(s=>`<option ${s===c.status?'selected':''}>${s}</option>`).join("")}</select></div>
+      <div><label>Ball in court</label><input data-act="field" data-f="ball" data-id="${c.id}" value="${esc(c.ball)}"></div>
+      <div><label>Owner</label><input data-act="field" data-f="owner" data-id="${c.id}" value="${esc(c.owner)}"></div>
+      <div><label>EDI Shipper</label><input data-act="field" data-f="shipper" data-id="${c.id}" value="${esc(c.shipper)}"></div>
+      <div><label>EDI Platform</label><input data-act="field" data-f="platform" data-id="${c.id}" value="${esc(c.platform)}"></div>
+      <div><label>Override est. live date</label><input type="date" data-act="field" data-f="predOverride" data-id="${c.id}" value="${esc(c.predOverride||"")}" title="Pins this connection's prediction to a date you choose — clears when emptied. Ripples into the estimates of everything behind it."></div>
+    </div>
+    <div class="log">${c.updates.length ? c.updates.map(e=>`<div class="log-e"><div class="d">${esc(fmtD(e.d))}${e.tm?` · ${esc(e.tm)}`:""}${e.by?` <span style="color:var(--ink-faint)">— ${esc(e.by)}</span>`:""}</div><div class="t">${esc(e.t)}</div></div>`).join("") : `<div class="empty">no updates yet</div>`}</div>
+    <div class="addnote">
+      <textarea id="note-${c.id}" data-act="notekey" data-id="${c.id}" placeholder="add an update note… (Ctrl/Cmd+Enter to save)"></textarea>
+      <button class="mini go" data-act="notesave" data-id="${c.id}">＋ add note</button>
+    </div>
+    <div class="x-foot">
+      <span class="c-date">in ${esc(c.status)} for ${elapsedInStatus(c)}d (since ${esc(fmtD(enteredCurrent(c)))})</span>
+      <button class="mini del" data-act="del" data-id="${c.id}">✕ delete connection</button>
+    </div>
+  </div>`;
+}
+function cardHTML(c, color, etaLine){
+  const open = !!UI.open[c.id];
+  const d = lastDate(c), stale = isStale(c);
+  const preview = c.updates[0] ? c.updates[0].t : "";
+  return `<div class="card" style="--c:${color}">
+    <div class="c-top" data-act="toggle" data-id="${c.id}">
+      <div class="c-cust">${esc(c.customer)}</div>
+      <div class="c-date ${stale?'stale':''}">${d ? esc(fmtD(d)) + (stale ? ` ⚠ ${daysAgo(d)}d` : "") : ""}</div>
+    </div>
+    <div class="c-ship" data-act="toggle" data-id="${c.id}">↔ ${shipLine(c)}</div>
+    <div class="tags">${tagsHTML(c)}</div>
+    ${etaLine||""}
+    ${!open && preview ? `<div class="c-note c-preview">${esc(preview)}</div>` : ""}
+    ${open ? expandedHTML(c) : `<div class="expand-hint" data-act="toggle" data-id="${c.id}">▸ expand · log & add notes</div>`}
+  </div>`;
+}
+function matches(c){
+  const q = UI.q.toLowerCase();
+  if(q && ![c.customer,c.shipper,c.platform,c.owner,c.lead,c.txn,...c.updates.map(u=>u.t)].join(" ").toLowerCase().includes(q)) return false;
+  return true;
+}
+function capHeader(label, count, cap, capAct, c2){
+  const slots = Array.from({length: Math.max(cap, count)}, (_,i)=>
+    `<span class="slot ${i<count ? (i>=cap?'over':'full') : ''}"></span>`).join("");
+  return `<span class="ct" style="--c:${count>=cap?'var(--red)':c2}">${count}/${cap}</span>
+    <div class="cap" style="--c2:${c2}"><span class="slots">${slots}</span>
+      <span style="color:var(--amber);letter-spacing:.08em">${label}</span>
+      <input type="number" min="1" max="20" value="${cap}" data-act="${capAct}">
+      ${count>cap ? `<span class="cap-warn">over limit by ${count-cap}</span>` : ""}
+    </div>`;
+}
+function queueRow(c, i, canPromote, eta){
+  const open = !!UI.open[c.id];
+  return `<div class="qrow ${i===0?'next':''}">
+    <div class="qpos">${i+1}</div>
+    <div class="qmain">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
+        <span class="c-cust" data-act="toggle" data-id="${c.id}">${esc(c.customer)} <span style="color:var(--ink-faint);font-family:var(--body);font-size:13px;font-weight:400">↔ </span><span style="font-family:var(--body);font-size:13px;font-weight:400">${shipLine(c)}</span></span>
+        <span class="c-date ${isStale(c)?'stale':''}">${lastDate(c)?esc(fmtD(lastDate(c))):""}</span>
+      </div>
+      <div class="tags" style="margin:4px 0 4px"><span class="tag q">${esc(c.status)}</span>${tagsHTML(c)}</div>
+      ${eta ? `<div class="eta">est. live ≈ ${esc(fmtD(eta.date))} (~${Math.round(eta.days)}d) <span class="basis">· ${eta.override ? "manual override" : `waits for testing slots + queue ahead · build est. from ${esc(eta.basis)}`}</span></div>` : ""}
+      ${open ? expandedHTML(c) : ""}
+    </div>
+    <div class="qctl">
+      <button class="mini" data-act="qup" data-id="${c.id}" title="move up">▲</button>
+      <button class="mini" data-act="qdown" data-id="${c.id}" title="move down">▼</button>
+      <button class="mini" data-act="predictone" data-id="${c.id}" title="Estimate when this connection will be live, based on the queue ahead of it, the connections in testing, and this shipper/platform's history">${eta?"hide est.":"predict"}</button>
+      ${canPromote?`<button class="mini go" data-act="promote" data-id="${c.id}" title="move into testing">→ testing</button>`:""}
+    </div>
+  </div>`;
+}
+function secHTML(title, color, conns, extraHeader, sub){
+  return `<div class="sec">
+    <div class="sec-h"><h2 style="color:${color}">${title}</h2>${extraHeader||`<span class="ct" style="--c:${color}">${conns.length}</span>`}<div class="rail"></div></div>
+    ${sub ? `<div class="sec-sub">${sub}</div>` : ""}
+    <div class="cards">${conns.length ? conns.map(c=>c.__html).join("") : `<div class="empty">nothing here</div>`}</div>
+  </div>`;
+}
+function renderPipeline(){
+  $("kpis").innerHTML = kpiHTML();
+  const showPred = !!S.showPred;
+  const chip = $("predChip");
+  chip.classList.toggle("on", showPred);
+  chip.textContent = showPred ? "predictions: on" : "predictions: off";
+  const etas = queueETAs();   // always computed so the per-row predict button works; only shown when toggled
+  const q = queue().filter(matches);
+  const canPromote = testing().length < S.capTest;
+  let html = "";
+  html += `<div class="sec">
+    <div class="sec-h"><h2 style="color:var(--violet)">Testing Queue</h2><span class="ct" style="--c:var(--violet)">${q.length}</span><div class="rail"></div></div>
+    <div class="sec-sub">These are requests waiting to enter testing. #1 is up next.</div>
+    <div style="display:flex;flex-direction:column;gap:8px">${q.length ? q.map((c,i)=>queueRow(c, queue().indexOf(c), canPromote, (showPred || UI.predOne[c.id] || c.predOverride) ? etas[c.id] : null)).join("") : `<div class="empty">queue is empty — add a new request to start one</div>`}</div>
+  </div>`;
+
+  const dev = developing().filter(matches).map(c=>({__html: cardHTML(c, "var(--teal)")}));
+  html += secHTML("In Development","var(--teal)", dev, capHeader("DEV LIMIT", developing().length, S.capDev, "capdev", "var(--teal)"));
+
+  const tst = testing().filter(matches).map(c=>{
+    let eta = "";
+    if(showPred || c.predOverride){
+      if(c.predOverride){
+        eta = `<div class="eta">est. ready ≈ ${esc(fmtD(c.predOverride))} <span class="basis">· manual override</span></div>`;
+      } else {
+        const p = predict(c,"In Testing");
+        const remain = Math.max(p.days - elapsedInStatus(c), 0);
+        eta = `<div class="eta">est. ready ≈ ${esc(fmtD(addDays(remain)))} <span class="basis">· ${esc(p.basis)}</span></div>`;
+      }
+    }
+    return {__html: cardHTML(c, "var(--blue)", eta)};
+  });
+  html += secHTML("In Testing","var(--blue)", tst, capHeader("TESTING LIMIT", testing().length, S.capTest, "captest", "var(--blue)"));
+
+  const rdy = inStatus("Ready to Go Live").filter(matches).map(c=>({__html: cardHTML(c, "var(--green)")}));
+  html += secHTML("Ready to Go Live","var(--green)", rdy, null, "flip these to Live from the status dropdown — they'll move to History & Analytics");
+
+  $("board").innerHTML = html;
+}
+
+/* ===================== render: history & analytics ===================== */
+function timelineHTML(c){
+  const h = c.history || [];
+  const rows = h.map((e,i)=>{
+    const left = i+1<h.length ? h[i+1].at : null;
+    const days = left ? daysBetween(e.at,left) : daysAgo(e.at);
+    return `<tr><td>${esc(e.st)}</td><td>${esc(fmtD(e.at))}</td><td>${left?esc(fmtD(left)):"<span style='color:var(--green)'>current</span>"}</td><td class="days">${days}d</td></tr>`;
+  }).join("");
+  return `<div class="htl"><table class="tl"><thead><tr><th>Status</th><th>Entered</th><th>Left</th><th>Time in status</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function statTable(field){
+  const done = allStints(false).filter(r=>r.days>0);
+  const hidden = S.hiddenStats[field] || [];
+  const editing = !!UI.editStats[field];
+  const keys = {};
+  for(const c of S.conns){
+    const name = (c[field]||"").trim(); if(!name) continue;
+    const k = name.toLowerCase();
+    keys[k] = keys[k] || {name, k, conns:0};
+    keys[k].conns++;
+  }
+  let rows = Object.values(keys).map(e=>{
+    const mine = r => (r[field]||"").trim().toLowerCase() === e.k;
+    const dev = done.filter(r=>r.status==="In Development" && mine(r));
+    const tst = done.filter(r=>r.status==="In Testing" && mine(r));
+    const d = dev.length ? Math.round(avgOf(dev)) : null;
+    const t = tst.length ? Math.round(avgOf(tst)) : null;
+    const comb = (d!=null || t!=null) ? (d||0)+(t||0) : null;
+    return {...e, dev:d, tst:t, comb, hidden: hidden.includes(e.k)};
+  }).sort((a,b)=>b.conns-a.conns);
+  if(!editing) rows = rows.filter(r=>!r.hidden);
+  rows = rows.slice(0, editing ? 60 : 14);
+  if(!rows.length) return `<div class="empty">no data yet</div>`;
+  return `<table class="tl"><thead><tr><th>Name</th><th>Conns</th><th>Avg dev</th><th>Avg testing</th><th>Combined</th>${editing?"<th></th>":""}</tr></thead><tbody>
+    ${rows.map(e=>`<tr style="${e.hidden?'opacity:.45':''}"><td>${esc(e.name)}</td><td>${e.conns}</td><td class="days">${e.dev!=null?e.dev+"d":"—"}</td><td class="days">${e.tst!=null?e.tst+"d":"—"}</td><td class="days">${e.comb!=null?e.comb+"d":"—"}</td>${editing?`<td><button class="mini ${e.hidden?'go':'del'}" data-act="stat${e.hidden?'show':'hide'}" data-f="${field}" data-k="${esc(e.k)}">${e.hidden?'show':'hide'}</button></td>`:""}</tr>`).join("")}</tbody></table>`;
+}
+function fullEditHTML(c){
+  const f = (label, key) => `<div><label>${label}</label><input data-act="field" data-f="${key}" data-id="${c.id}" value="${esc(c[key]||"")}"></div>`;
+  return `<div class="x-body">
+    <div class="x-edit">
+      <div><label>Status</label><select data-act="status" data-id="${c.id}">${STATUSES.map(s=>`<option ${s===c.status?'selected':''}>${s}</option>`).join("")}</select></div>
+      ${f("Customer","customer")}${f("EDI Shipper","shipper")}${f("EDI Platform","platform")}
+      ${f("Transaction types","txn")}${f("Toro IM/CS Lead","lead")}${f("Owner","owner")}${f("Ball in court","ball")}
+      ${f("SCAC","scac")}${f("ISA","isa")}${f("Customer contact","contact")}
+      <div><label>Override est. live date</label><input type="date" data-act="field" data-f="predOverride" data-id="${c.id}" value="${esc(c.predOverride||"")}"></div>
+    </div>
+    ${timelineHTML(c)}
+    <div class="log" style="margin-top:10px">${c.updates.length ? c.updates.map(e=>`<div class="log-e"><div class="d">${esc(fmtD(e.d))}${e.tm?` · ${esc(e.tm)}`:""}${e.by?` <span style="color:var(--ink-faint)">— ${esc(e.by)}</span>`:""}</div><div class="t">${esc(e.t)}</div></div>`).join("") : `<div class="empty">no updates yet</div>`}</div>
+    <div class="addnote">
+      <textarea id="note-${c.id}" data-act="notekey" data-id="${c.id}" placeholder="add an update note… (Ctrl/Cmd+Enter to save)"></textarea>
+      <button class="mini go" data-act="notesave" data-id="${c.id}">＋ add note</button>
+    </div>
+    <div class="x-foot"><span></span><button class="mini del" data-act="del" data-id="${c.id}">✕ delete connection</button></div>
+  </div>`;
+}
+function histSection(title, color, list, sub, withExports){
+  return `<div class="sec">
+    <div class="sec-h"><h2 style="color:${color}">${title}</h2><span class="ct" style="--c:${color}">${list.length}</span><div class="rail"></div>
+      ${withExports?`<button class="btn" data-act="exportconns" style="padding:7px 12px">⤓ Export live &amp; inactive CSV</button>`:""}
+    </div>
+    ${sub?`<div class="sec-sub">${sub}</div>`:""}
+    ${list.length ? list.map(c=>{
+      const open = !!UI.hopen[c.id];
+      const went = c.history && c.history.length ? c.history[c.history.length-1].at : null;
+      return `<div class="hrow" style="--c:${color}">
+        <div class="c-top" data-act="htoggle" data-id="${c.id}">
+          <div class="c-cust">${esc(c.customer)} <span style="font-family:var(--body);font-size:13px;font-weight:400;color:var(--ink-dim)">↔ ${shipLine(c)}</span></div>
+          <div class="c-date">${esc(c.status==="Live"?"live":"inactive")} since ${went?esc(fmtD(went)):"—"}</div>
+        </div>
+        ${open ? fullEditHTML(c) : `<div class="expand-hint" data-act="htoggle" data-id="${c.id}">▸ timeline & edit</div>`}
+      </div>`;
+    }).join("") : `<div class="empty">nothing here</div>`}
+  </div>`;
+}
+function renderHistory(){
+  const done = allStints(false).filter(r=>r.days>0);
+  const devD = done.filter(r=>r.status==="In Development"), tstD = done.filter(r=>r.status==="In Testing");
+  const kpi = (n,l,c)=>`<div class="kpi" style="--c:${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  const livers = S.conns.filter(c=>c.status==="Live");
+  const deads = S.conns.filter(c=>c.status==="Inactive");
+  const combined = (devD.length||tstD.length) ? Math.round((devD.length?avgOf(devD):0)+(tstD.length?avgOf(tstD):0)) : null;
+  const statCard = (title, field) => `<div class="stat-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+      <h3 style="margin:0">${title}</h3>
+      <button class="chip ${UI.editStats[field]?'on':''}" data-act="statedit" data-f="${field}">${UI.editStats[field]?'✓ done':'edit list'}</button>
+    </div>${statTable(field)}</div>`;
+  $("pageHist").innerHTML = `
+    <div class="kpis">
+      ${kpi(livers.length, "live connections", "var(--green)")}
+      ${kpi(devD.length ? Math.round(avgOf(devD))+"d" : "—", "avg in development", "var(--teal)")}
+      ${kpi(tstD.length ? Math.round(avgOf(tstD))+"d" : "—", "avg in testing", "var(--blue)")}
+      ${kpi(combined!=null ? combined+"d" : "—", "avg dev + testing combined", "var(--amber)")}
+      ${kpi(deads.length, "inactive", "var(--ink-faint)")}
+    </div>
+    <div class="note-banner">Status durations are recorded automatically every time a connection changes status, so this data improves on its own. Predictions are currently ${S.showPred?"<b>on</b>":"<b>off</b>"} — toggle them on the Pipeline tab when you're ready to publish estimates. When on, they use shipper + platform history first, then platform, then shipper, then the overall average, with a default (dev ${DEFAULTS["In Development"]}d / testing ${DEFAULTS["In Testing"]}d) only when there's no history at all. Hiding a row in the tables below only tidies the display — predictions still use all recorded history.</div>
+    <div class="stat-grid">
+      ${statCard("Average stage time by EDI platform","platform")}
+      ${statCard("Average stage time by EDI shipper","shipper")}
+    </div>
+    ${histSection("Live Connections","var(--green)", livers, "every live connection with its full status timeline — click to expand; every field is editable", true)}
+    ${histSection("Inactive","var(--ink-faint)", deads, "turned off / no longer needed — set any connection's status to Inactive (status dropdown) to move it here", false)}
+  `;
+}
+
+function renderAdmin(){
+  if(!isAdmin()){ $("pageAdmin").innerHTML = `<div class="empty">admin access only</div>`; return; }
+  const guests = AUTH.allow.slice().sort();
+  const accts = Object.entries(AUTH.users).sort((a,b)=>a[0].localeCompare(b[0]));
+  $("pageAdmin").innerHTML = `
+    <div class="sec">
+      <div class="sec-h"><h2 style="color:var(--ink)">Approved Guest Emails</h2><span class="ct" style="--c:var(--teal)">${guests.length}</span><div class="rail"></div></div>
+      <div class="sec-sub">emails outside @torotms.com that are allowed to create an account — one account per email</div>
+      <div class="bar" style="margin-bottom:12px"><input type="text" id="a_email" placeholder="guest@company.com"><button class="btn primary" data-act="allowadd" style="padding:9px 14px">+ Allow Email</button></div>
+      ${guests.length ? `<table class="tl"><thead><tr><th>Email</th><th>Account</th><th></th></tr></thead><tbody>
+        ${guests.map(g=>`<tr><td>${esc(g)}</td><td>${AUTH.users[g]?"created":"not created yet"}</td><td><button class="mini del" data-act="allowdel" data-k="${esc(g)}">remove</button></td></tr>`).join("")}</tbody></table>` : `<div class="empty">no guest emails approved yet</div>`}
+    </div>
+    <div class="sec">
+      <div class="sec-h"><h2 style="color:var(--ink)">Accounts</h2><span class="ct" style="--c:var(--teal)">${accts.length}</span><div class="rail"></div></div>
+      <div class="sec-sub">one account per email — deleting an account lets that person re-register with a new password (use this for password resets)</div>
+      ${accts.length ? `<table class="tl"><thead><tr><th>Email</th><th>Created</th><th></th></tr></thead><tbody>
+        ${accts.map(([e,a])=>`<tr><td>${esc(e)}${e===ADMIN_EMAIL?' <span style="color:var(--teal)">admin</span>':''}</td><td>${esc(a.createdAt||"")}</td><td>${e===ADMIN_EMAIL?"":`<button class="mini del" data-act="acctdel" data-k="${esc(e)}">delete account</button>`}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">no accounts yet</div>`}
+    </div>`;
+}
+function render(){
+  $("pagePipe").style.display = UI.tab==="pipe" ? "" : "none";
+  $("pageHist").style.display = UI.tab==="hist" ? "" : "none";
+  $("pageAdmin").style.display = UI.tab==="admin" ? "" : "none";
+  $("tabPipe").classList.toggle("on", UI.tab==="pipe");
+  $("tabHist").classList.toggle("on", UI.tab==="hist");
+  $("tabAdmin").classList.toggle("on", UI.tab==="admin");
+  if(UI.tab==="pipe") renderPipeline(); else if(UI.tab==="hist") renderHistory(); else renderAdmin();
+}
+
+/* ===================== event delegation (no inline handlers) ===================== */
+document.addEventListener("click", async e=>{
+  const el = e.target.closest("[data-act]"); if(!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  if(act==="toggle"){ UI.open[id]=!UI.open[id]; render(); }
+  else if(act==="htoggle"){ UI.hopen[id]=!UI.hopen[id]; render(); }
+  else if(act==="notesave"){ await addNote(id); }
+  else if(act==="del"){ await delConn(id, el); }
+  else if(act==="qup"){ await moveQ(id,-1); }
+  else if(act==="qdown"){ await moveQ(id,1); }
+  else if(act==="promote"){ if(!el.disabled) await setStatus(id,"In Testing"); }
+  else if(act==="predictone"){ UI.predOne[id] = !UI.predOne[id]; render(); }
+  else if(act==="statedit"){ UI.editStats[el.dataset.f] = !UI.editStats[el.dataset.f]; render(); }
+  else if(act==="stathide"){ S.hiddenStats[el.dataset.f].push(el.dataset.k); await persist(); render(); }
+  else if(act==="statshow"){ S.hiddenStats[el.dataset.f] = S.hiddenStats[el.dataset.f].filter(x=>x!==el.dataset.k); await persist(); render(); }
+  else if(act==="exportconns"){ exportLiveInactive(); }
+  else if(act==="allowadd"){
+    const g = norm($("a_email").value);
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g)) toast("Enter a valid email address");
+    else if(g.endsWith("@torotms.com")) toast("@torotms.com emails already have access");
+    else if(AUTH.allow.includes(g)) toast("That email is already approved");
+    else { AUTH.allow.push(g); await saveAuth(); render(); toast(g + " can now create an account"); }
+  }
+  else if(act==="allowdel"){
+    const k = el.dataset.k;
+    AUTH.allow = AUTH.allow.filter(x=>x!==k); await saveAuth(); render();
+    toast("Removed " + k + (AUTH.users[k] ? " — their existing account still works until deleted under Accounts" : ""));
+  }
+  else if(act==="acctdel"){
+    const k = el.dataset.k;
+    if(!el.dataset.armed){
+      el.dataset.armed="1"; el.textContent="click again to delete"; el.classList.add("armed");
+      setTimeout(()=>{ if(el.isConnected){ el.dataset.armed=""; el.textContent="delete account"; el.classList.remove("armed"); } }, 4000);
+      return;
+    }
+    delete AUTH.users[k]; await saveAuth(); render(); toast("Deleted the account for " + k);
+  }
+});
+document.addEventListener("change", async e=>{
+  const el = e.target.closest("[data-act]"); if(!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  if(act==="status"){ await setStatus(id, el.value); }
+  else if(act==="field"){ const c=findC(id); if(c){ c[el.dataset.f]=el.value; await persist(); render(); } }
+  else if(act==="captest"){ S.capTest = Math.max(1, Math.min(20, parseInt(el.value)||S.capTest)); await persist(); render();
+    toast(testing().length > S.capTest ? `Testing limit set to ${S.capTest} — currently over by ${testing().length-S.capTest}; no new promotions until below the limit.` : `Testing limit set to ${S.capTest} (${testing().length}/${S.capTest} in use).`); }
+  else if(act==="capdev"){ S.capDev = Math.max(1, Math.min(20, parseInt(el.value)||S.capDev)); await persist(); render();
+    toast(`Development limit set to ${S.capDev} (${developing().length}/${S.capDev} in use).`); }
+});
+document.addEventListener("keydown", async e=>{
+  const el = e.target.closest("[data-act='notekey']");
+  if(el && (e.ctrlKey||e.metaKey) && e.key==="Enter"){ await addNote(el.dataset.id); }
+});
+
+/* ===================== static controls ===================== */
+$("tabPipe").addEventListener("click", ()=>{ UI.tab="pipe"; render(); });
+$("tabHist").addEventListener("click", ()=>{ UI.tab="hist"; render(); });
+$("addBtn").addEventListener("click", ()=> $("overlay").classList.add("show"));
+$("mCancel").addEventListener("click", ()=> $("overlay").classList.remove("show"));
+$("overlay").addEventListener("click", e=>{ if(e.target===$("overlay")) $("overlay").classList.remove("show"); });
+$("mSave").addEventListener("click", async ()=>{
+  const v = id => $(id).value.trim();
+  if(!v("m_cust") || !v("m_ship")) return toast("Customer and EDI shipper are required");
+  const c = { id:uid(), customer:v("m_cust"), shipper:v("m_ship"), platform:v("m_plat"), txn:v("m_txn"), lead:v("m_lead"),
+    owner:v("m_owner"), ball:v("m_ball"), scac:v("m_scac"), isa:v("m_isa"), contact:v("m_contact"),
+    status:"New Request", queue: queue().length+1,
+    updates:[stamp(v("m_note") || "Request created.")],
+    history:[{st:"New Request", at: todayISO()}] };
+  S.conns.push(c); renumberQueue(); await persist();
+  $("overlay").classList.remove("show");
+  ["m_cust","m_ship","m_plat","m_txn","m_lead","m_owner","m_ball","m_scac","m_isa","m_contact","m_note"].forEach(id=>$(id).value="");
+  UI.tab="pipe"; render();
+  toast(`Added to queue at position #${c.queue} ✓`);
+});
+$("exportPipeBtn").addEventListener("click", exportPipeline);
+$("whatifBtn").addEventListener("click", ()=>{ $("p_result").innerHTML=""; $("overlay2").classList.add("show"); });
+$("pCancel").addEventListener("click", ()=> $("overlay2").classList.remove("show"));
+$("overlay2").addEventListener("click", e=>{ if(e.target===$("overlay2")) $("overlay2").classList.remove("show"); });
+$("pRun").addEventListener("click", ()=>{
+  const ship = $("p_ship").value.trim(), plat = $("p_plat").value.trim();
+  if(!ship && !plat){ $("p_result").innerHTML = `<div class="pred-result">Enter a platform, a shipper, or both.</div>`; return; }
+  const r = simulate({shipper:ship, platform:plat}).phantom;
+  const pos = queue().length + 1;
+  $("p_result").innerHTML = `<div class="pred-result">
+    Estimated live <b>≈ ${esc(fmtD(r.date))}</b> (~${Math.round(r.days)} days from today), entering at queue position #${pos}.<br>
+    Wait for a testing slot (current testing + queue ahead): <b>~${Math.round(r.wait)}d</b><br>
+    Development estimate: <b>~${Math.round(r.dev.days)}d</b> <span style="color:var(--ink-faint)">(${esc(r.dev.basis)})</span> — runs while waiting<br>
+    Testing estimate: <b>~${Math.round(r.test.days)}d</b> <span style="color:var(--ink-faint)">(${esc(r.test.basis)})</span>
+  </div>`;
+});
+$("q").addEventListener("input", e=>{ UI.q=e.target.value; render(); });
+$("predChip").addEventListener("click", async ()=>{
+  S.showPred = !S.showPred; await persist(); render();
+  toast(S.showPred ? "Predictions on — estimates shown on the queue and testing cards."
+                   : "Predictions off — history still records in the background, so estimates keep improving.");
+});
+
+const cell = s => `"${String(s??"").replace(/"/g,'""')}"`;
+function downloadCSV(name, rows){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([rows.join("\n")],{type:"text/csv"})); a.download = name; a.click();
+}
+function exportConns(list, filename, label){
+  const cols = ["Customer","EDI Shipper","EDI Platform","Status","Queue #","Transaction Types","Toro IM/CS Lead","Current Owner","Ball In Court","SCAC","ISA","Customer Contact","Prediction Override","Last Update","Update Log"];
+  const rows = list.map(c=>[c.customer,c.shipper,c.platform,c.status,c.queue??"",c.txn,c.lead,c.owner,c.ball,c.scac,c.isa,c.contact,c.predOverride||"",lastDate(c)||"",c.updates.map(u=>`[${u.d}${u.tm?" "+u.tm:""}] ${u.t}`).join("\n")].map(cell).join(","));
+  downloadCSV(filename, [cols.map(cell).join(","), ...rows]);
+  toast(label);
+}
+const PIPELINE_STATUSES = ["New Request","Waiting","In Development","In Testing","Ready to Go Live"];
+function exportPipeline(){
+  exportConns(S.conns.filter(c=>PIPELINE_STATUSES.includes(c.status)), "edi-pipeline.csv", "Exported the pipeline — queue, development, testing, ready");
+}
+function exportLiveInactive(){
+  exportConns(S.conns.filter(c=>c.status==="Live"||c.status==="Inactive"), "edi-live-inactive.csv", "Exported live and inactive connections");
+}
+
+$("g_go").addEventListener("click", gateContinue);
+$("g_pass").addEventListener("keydown", e=>{ if(e.key==="Enter") gateContinue(); });
+$("g_pass2").addEventListener("keydown", e=>{ if(e.key==="Enter") gateContinue(); });
+$("outBtn").addEventListener("click", signOut);
+$("tabAdmin").addEventListener("click", ()=>{ UI.tab="admin"; render(); });
+
+(async ()=>{
+  await loadAuth();
+  const sess = await getSession();
+  const email = sess ? norm(sess.email) : "";
+  if(email && AUTH.users[email]){
+    USER = { email }; showApp(); await load(); render();
+  } else {
+    $("gate").style.display = "flex";
+  }
+})();
+</script>
+<script>
+sb.channel("edi-sync").on("postgres_changes", {event:"*", schema:"public", table:"kv"}, p => {
+  try{
+    if(!p.new || !p.new.key) return;
+    if(p.new.key === KEY && USER){
+      S = JSON.parse(p.new.value);
+      S.hiddenStats = S.hiddenStats || {platform:[], shipper:[]};
+      render();
+    }
+    if(p.new.key === AUTH_KEY){
+      AUTH = JSON.parse(p.new.value);
+      AUTH.users = AUTH.users || {}; AUTH.allow = AUTH.allow || [];
+      if(USER && UI.tab === "admin") render();
+    }
+  }catch(e){ console.error(e); }
+}).subscribe();
+</script>
+</body>
+</html>
