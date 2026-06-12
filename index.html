@@ -84,7 +84,7 @@ input[type=date]{color-scheme:dark}
 .pred-result{border:1px dashed var(--teal);border-radius:6px;padding:12px 14px;margin-top:14px;font-size:13px;line-height:1.6;color:var(--ink-dim)}
 .pred-result b{color:var(--teal);font-family:var(--mono)}
 .c-note{font-size:12.5px;color:var(--ink-dim);line-height:1.45;white-space:pre-line}
-.c-preview{max-height:40px;overflow:hidden;position:relative}
+.c-preview{max-height:78px;overflow:hidden;position:relative}
 .c-preview::after{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;background:linear-gradient(transparent,var(--panel))}
 .card:hover .c-preview::after{background:linear-gradient(transparent,var(--panel2))}
 .expand-hint{font-family:var(--mono);font-size:10px;color:var(--blue);margin-top:6px;cursor:pointer}
@@ -93,7 +93,11 @@ input[type=date]{color-scheme:dark}
 .x-edit label{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:3px}
 .x-edit select,.x-edit input{width:100%;background:#141a20;border:1px solid var(--line);color:var(--ink);font-family:var(--body);font-size:12px;padding:6px 8px;border-radius:4px;outline:none}
 .x-edit select:focus,.x-edit input:focus{border-color:var(--amber)}
-.log{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding-right:4px}
+.log{max-height:420px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:6px;padding-right:4px}
+.log.collapsed{max-height:150px}
+.log-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.log-head .lbl{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint)}
+.log-toggle{font-family:var(--mono);font-size:10px;color:var(--blue);cursor:pointer}
 .log-e{border-left:2px solid var(--line);padding:2px 0 2px 10px}
 .log-e .d{font-family:var(--mono);font-size:10px;color:var(--amber)}
 .log-e .t{font-size:12.5px;color:var(--ink-dim);line-height:1.45;white-space:pre-line}
@@ -285,7 +289,7 @@ const STATUSES = ["New Request","Waiting","In Testing","In Development","Ready t
 const QUEUED = s => s==="New Request" || s==="Waiting";
 const DEFAULTS = { "In Development": 10, "In Testing": 28 };  // fallback estimates (days) until real history accumulates
 let S = null;
-let UI = { tab:"pipe", q:"", open:{}, hopen:{}, editStats:{platform:false, shipper:false}, predOne:{} };
+let UI = { tab:"pipe", q:"", open:{}, hopen:{}, logOpen:{}, editStats:{platform:false, shipper:false}, predOne:{} };
 const uid = () => "c" + Math.random().toString(36).slice(2,9) + Date.now().toString(36);
 const todayISO = () => new Date().toISOString().slice(0,10);
 const $ = id => document.getElementById(id);
@@ -507,32 +511,45 @@ function predict(c, status){
   return {days: (pEst + sEst) / 2, basis: `platform: ${pB} · shipper: ${sB}`};
 }
 const daysUntil = d => Math.max(0, daysBetween(todayISO(), d));
-// Remaining days for each connection currently in testing — a manual override date wins
-function testingEnds(){
-  return testing().map(c => c.predOverride ? daysUntil(c.predOverride)
-                                           : Math.max(predict(c,"In Testing").days - elapsedInStatus(c), 1));
+// Predicted (or manually overridden) duration in days for one stage of a connection.
+// A per-stage override (devOverride / testOverride) wins over the historical prediction.
+function stageDays(c, status){
+  const ov = status==="In Development" ? c.devOverride : c.testOverride;
+  if(ov!=null && ov!=="" && !isNaN(ov)) return {days:+ov, basis:"manually set", manual:true};
+  return predict(c, status);
 }
-// Shared scheduler: walks the queue in order; each connection waits for a testing slot
-// (slots are held by current testing items and by everything ahead in the queue),
-// does dev while waiting, then occupies a slot for its testing estimate.
-// A manual override pins that connection's live date AND frees its slot on that date,
-// so overrides ripple into every estimate behind them.
+// Remaining days for each connection currently in a stage (live-date override date wins)
+function stageEnds(status){
+  return inStatus(status).map(c => c.predOverride ? daysUntil(c.predOverride)
+                                  : Math.max(stageDays(c, status).days - elapsedInStatus(c), 1));
+}
+// Sequential scheduler. A queued connection flows: wait for a DEVELOPMENT slot (gated by the
+// dev limit + connections already in development + queue items ahead), spend its dev duration,
+// THEN wait for a TESTING slot (gated by the testing limit + connections already in testing +
+// queue items ahead), spend its testing duration, then go live. Dev and testing do NOT overlap.
+// A manual live-date override pins the date and frees that connection's testing slot then.
 function simulate(extra){
-  const cap = Math.max(1, S.capTest);
-  const ends = testingEnds();
+  const devCap = Math.max(1, S.capDev);
+  const testCap = Math.max(1, S.capTest);
+  const devEnds = stageEnds("In Development");   // when current dev occupants free their slots
+  const testEnds = stageEnds("In Testing");      // when current testing occupants free their slots
+  // soonest day at least one slot is free, given `cap` slots currently filled until the times in `ends`
+  const nextFree = (ends, cap) => { ends.sort((a,b)=>a-b); return ends.length >= cap ? ends[ends.length - cap] : 0; };
   const step = c => {
     if(c.predOverride){
       const live = daysUntil(c.predOverride);
-      ends.push(live);
+      testEnds.push(live);                       // frees a testing slot on the pinned date
       return {date: c.predOverride, days: live, basis: "manual override", override: true};
     }
-    ends.sort((a,b)=>a-b);
-    const slot = ends.length >= cap ? ends[ends.length - cap] : 0;
-    const dev = predict(c,"In Development"), test = predict(c,"In Testing");
-    const enter = Math.max(slot, dev.days);   // dev work runs while waiting in line
-    const live = enter + test.days;
-    ends.push(live);
-    return {date: addDays(live), days: live, basis: test.basis, wait: slot, dev, test, enter};
+    const dev = stageDays(c, "In Development"), test = stageDays(c, "In Testing");
+    const devStart  = nextFree(devEnds, devCap);            // wait for a dev slot
+    const devDone   = devStart + dev.days;                  // dev work happens IN development
+    devEnds.push(devDone);                                  // occupies a dev slot until done
+    const testStart = Math.max(devDone, nextFree(testEnds, testCap)); // then wait for a testing slot
+    const live      = testStart + test.days;                // testing happens, then live
+    testEnds.push(live);                                    // occupies a testing slot until live
+    return {date: addDays(live), days: live, basis: test.basis,
+            devStart, devDone, testStart, dev, test, wait: devStart };
   };
   const etas = {};
   for(const c of queue()) etas[c.id] = step(c);
@@ -621,10 +638,33 @@ function expandedHTML(c){
       <div><label>Owner</label><input data-act="field" data-f="owner" data-id="${c.id}" value="${esc(c.owner)}"></div>
       <div><label>EDI Shipper</label><input data-act="field" data-f="shipper" data-id="${c.id}" value="${esc(c.shipper)}"></div>
       <div><label>EDI Platform</label><input data-act="field" data-f="platform" data-id="${c.id}" value="${esc(c.platform)}"></div>
-      <div><label>Set estimated live date</label><input type="date" data-act="field" data-f="predOverride" data-id="${c.id}" value="${esc(c.predOverride||"")}" title="Manually set when this connection will go live. This reschedules everything behind it in the queue. Clear the field to return to the auto-estimate."></div>
+      <div><label>Est. development days</label><input type="number" min="0" data-act="field" data-f="devOverride" data-id="${c.id}" value="${esc(c.devOverride??"")}" placeholder="${Math.round(predict(c,"In Development").days)} (auto)" title="Override the predicted days in development. Leave blank to use the historical estimate."></div>
+      <div><label>Est. testing days</label><input type="number" min="0" data-act="field" data-f="testOverride" data-id="${c.id}" value="${esc(c.testOverride??"")}" placeholder="${Math.round(predict(c,"In Testing").days)} (auto)" title="Override the predicted days in testing. Leave blank to use the historical estimate."></div>
+      <div><label>Set estimated live date</label><input type="date" data-act="setlive" data-f="predOverride" data-id="${c.id}" value="${esc(c.predOverride||"")}" title="Set a target go-live date. The dev and testing day estimates above are scaled proportionally to hit it, and everything behind it in the queue reschedules. Clear to return to the auto-estimate."></div>
     </div>
-    ${c.predOverride ? `<div class="eta" style="margin:-2px 0 10px">est. live set to ${esc(fmtD(c.predOverride))} — connections behind this one in the queue reschedule around it. <span data-act="clearovr" data-id="${c.id}" style="color:var(--blue);cursor:pointer">clear</span></div>` : ""}
-    <div class="log">${c.updates.length ? c.updates.map(e=>`<div class="log-e"><div class="d">${esc(fmtD(e.d))}${e.tm?` · ${esc(e.tm)}`:""}${e.by?` <span style="color:var(--ink-faint)">— ${esc(e.by)}</span>`:""}</div><div class="t">${esc(e.t)}</div></div>`).join("") : `<div class="empty">no updates yet</div>`}</div>
+    ${(()=>{
+      const isQ = QUEUED(c.status), inDev = c.status==="In Development", inTest = c.status==="In Testing";
+      if(!(isQ||inDev||inTest)) return "";
+      let line = "";
+      if(c.predOverride){
+        line = `live date set to <b>${esc(fmtD(c.predOverride))}</b> — dev/testing scaled to fit; connections behind it reschedule. <span data-act="clearovr" data-id="${c.id}" style="color:var(--blue);cursor:pointer">clear</span>`;
+      } else {
+        const e = queueETAs()[c.id];
+        if(e){
+          line = `estimated live <b>${esc(fmtD(e.date))}</b> (~${Math.round(e.days)}d) — from dev ${Math.round(e.dev.days)}d then testing ${Math.round(e.test.days)}d${(c.devOverride||c.testOverride)?` · <span data-act="clearstageovr" data-id="${c.id}" style="color:var(--blue);cursor:pointer">clear manual estimates</span>`:""}`;
+        } else {
+          // not in queue (in dev / in testing): compute from remaining stage time
+          const dev = stageDays(c,"In Development"), test = stageDays(c,"In Testing");
+          let remain = 0, parts = "";
+          if(inDev){ remain = Math.max(dev.days - elapsedInStatus(c), 0) + test.days; parts = `${Math.round(Math.max(dev.days-elapsedInStatus(c),0))}d dev left + ${Math.round(test.days)}d testing`; }
+          else { remain = Math.max(test.days - elapsedInStatus(c), 0); parts = `${Math.round(remain)}d testing left`; }
+          line = `estimated live <b>${esc(fmtD(addDays(remain)))}</b> — ${parts}${(c.devOverride||c.testOverride)?` · <span data-act="clearstageovr" data-id="${c.id}" style="color:var(--blue);cursor:pointer">clear manual estimates</span>`:""}`;
+        }
+      }
+      return `<div class="eta" style="margin:-2px 0 10px">${line}</div>`;
+    })()}
+    <div class="log-head"><span class="lbl">notes (${c.updates.length})</span>${c.updates.length>3?`<span class="log-toggle" data-act="logtoggle" data-id="${c.id}">${UI.logOpen[c.id]?"collapse ▴":"show all ▾"}</span>`:""}</div>
+    <div class="log ${(c.updates.length>3 && !UI.logOpen[c.id])?'collapsed':''}">${c.updates.length ? c.updates.map(e=>`<div class="log-e"><div class="d">${esc(fmtD(e.d))}${e.tm?` · ${esc(e.tm)}`:""}${e.by?` <span style="color:var(--ink-faint)">— ${esc(e.by)}</span>`:""}</div><div class="t">${esc(e.t)}</div></div>`).join("") : `<div class="empty">no updates yet</div>`}</div>
     <div class="addnote">
       <textarea id="note-${c.id}" data-act="notekey" data-id="${c.id}" placeholder="add an update note… (Ctrl/Cmd+Enter to save)"></textarea>
       <button class="mini go" data-act="notesave" data-id="${c.id}">＋ add note</button>
@@ -676,7 +716,7 @@ function queueRow(c, i, canPromote, eta){
         <span class="c-date">${lastDate(c)?esc(fmtD(lastDate(c))):""}</span>
       </div>
       <div class="tags" style="margin:4px 0 4px"><span class="tag q">${esc(c.status)}</span>${tagsHTML(c)}</div>
-      ${eta ? `<div class="eta">est. live ≈ ${esc(fmtD(eta.date))} (~${Math.round(eta.days)}d) <span class="basis">· ${eta.override ? "manual override" : `waits for testing slots + queue ahead · build est. from ${esc(eta.basis)}`}</span></div>` : ""}
+      ${eta ? `<div class="eta">est. live ≈ ${esc(fmtD(eta.date))} (~${Math.round(eta.days)}d) <span class="basis">· ${eta.override ? "manual override" : `through development then testing · est. from ${esc(eta.basis)}`}</span></div>` : ""}
       ${open ? expandedHTML(c) : ""}
     </div>
     <div class="qctl">
@@ -700,7 +740,7 @@ function renderPipeline(){
   const chip = $("predChip");
   chip.classList.toggle("on", showPred);
   chip.textContent = showPred ? "predictions: on" : "predictions: off";
-  const anyOverride = S.conns.some(c=>c.predOverride);
+  const anyOverride = S.conns.some(c=>c.predOverride || (c.devOverride!=null&&c.devOverride!=="") || (c.testOverride!=null&&c.testOverride!==""));
   const etas = queueETAs();
   const q = queue().filter(matches);
   const canPromote = testing().length < S.capTest;
@@ -713,11 +753,11 @@ function renderPipeline(){
 
   const tst = testing().filter(matches).map(c=>{
     let eta = "";
-    if(showPred || c.predOverride){
+    if(showPred || c.predOverride || (c.testOverride!=null&&c.testOverride!=="")){
       if(c.predOverride){
         eta = `<div class="eta">est. ready ≈ ${esc(fmtD(c.predOverride))} <span class="basis">· manual override</span></div>`;
       } else {
-        const p = predict(c,"In Testing");
+        const p = stageDays(c,"In Testing");
         const remain = Math.max(p.days - elapsedInStatus(c), 0);
         eta = `<div class="eta">est. ready ≈ ${esc(fmtD(addDays(remain)))} <span class="basis">· ${esc(p.basis)}</span></div>`;
       }
@@ -726,7 +766,15 @@ function renderPipeline(){
   });
   html += secHTML("In Testing","var(--blue)", tst, capHeader("TESTING LIMIT", testing().length, S.capTest, "captest", "var(--blue)"));
 
-  const dev = developing().filter(matches).map(c=>({__html: cardHTML(c, "var(--teal)")}));
+  const dev = developing().filter(matches).map(c=>{
+    let eta = "";
+    if(showPred || c.predOverride || (c.devOverride!=null&&c.devOverride!=="")){
+      const p = stageDays(c,"In Development");
+      const remain = Math.max(p.days - elapsedInStatus(c), 0);
+      eta = `<div class="eta">est. dev done ≈ ${esc(fmtD(addDays(remain)))} <span class="basis">· ${esc(p.basis)}</span></div>`;
+    }
+    return {__html: cardHTML(c, "var(--teal)", eta)};
+  });
   html += secHTML("In Development","var(--teal)", dev, capHeader("DEV LIMIT", developing().length, S.capDev, "capdev", "var(--teal)"));
 
 
@@ -793,7 +841,8 @@ function fullEditHTML(c){
       <div><label>Set estimated live date</label><input type="date" data-act="field" data-f="predOverride" data-id="${c.id}" value="${esc(c.predOverride||"")}"></div>
     </div>
     ${timelineHTML(c)}
-    <div class="log" style="margin-top:10px">${c.updates.length ? c.updates.map(e=>`<div class="log-e"><div class="d">${esc(fmtD(e.d))}${e.tm?` · ${esc(e.tm)}`:""}${e.by?` <span style="color:var(--ink-faint)">— ${esc(e.by)}</span>`:""}</div><div class="t">${esc(e.t)}</div></div>`).join("") : `<div class="empty">no updates yet</div>`}</div>
+    <div class="log-head" style="margin-top:10px"><span class="lbl">notes (${c.updates.length})</span>${c.updates.length>3?`<span class="log-toggle" data-act="logtoggle" data-id="${c.id}">${UI.logOpen[c.id]?"collapse ▴":"show all ▾"}</span>`:""}</div>
+    <div class="log ${(c.updates.length>3 && !UI.logOpen[c.id])?'collapsed':''}">${c.updates.length ? c.updates.map(e=>`<div class="log-e"><div class="d">${esc(fmtD(e.d))}${e.tm?` · ${esc(e.tm)}`:""}${e.by?` <span style="color:var(--ink-faint)">— ${esc(e.by)}</span>`:""}</div><div class="t">${esc(e.t)}</div></div>`).join("") : `<div class="empty">no updates yet</div>`}</div>
     <div class="addnote">
       <textarea id="note-${c.id}" data-act="notekey" data-id="${c.id}" placeholder="add an update note… (Ctrl/Cmd+Enter to save)"></textarea>
       <button class="mini go" data-act="notesave" data-id="${c.id}">＋ add note</button>
@@ -894,6 +943,11 @@ function renderAdmin(){
       <div class="sec-sub">one account per email — deleting an account lets that person re-register with a new password (use this for password resets)</div>
       ${accts.length ? `<table class="tl"><thead><tr><th>Email</th><th>Created</th><th></th></tr></thead><tbody>
         ${accts.map(([e,a])=>`<tr><td>${esc(e)}${e===ADMIN_EMAIL?' <span style="color:var(--teal)">admin</span>':''}</td><td>${esc(a.createdAt||"")}</td><td>${e===ADMIN_EMAIL?"":`<button class="mini del" data-act="acctdel" data-k="${esc(e)}">delete account</button>`}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">no accounts yet</div>`}
+    </div>
+    <div class="sec">
+      <div class="sec-h"><h2 style="color:var(--red)">Reset Connection Data</h2><div class="rail"></div></div>
+      <div class="sec-sub">reloads the clean starting set: the in-flight pipeline connections only, with no live/inactive entries and no historical dates. Use this once to clear out old data. Accounts are kept.</div>
+      <button class="btn danger" data-act="reseed">Reload clean starting data</button>
     </div>`;
 }
 function render(){
@@ -912,6 +966,7 @@ document.addEventListener("click", async e=>{
   const act = el.dataset.act, id = el.dataset.id;
   if(act==="toggle"){ UI.open[id]=!UI.open[id]; render(); }
   else if(act==="htoggle"){ UI.hopen[id]=!UI.hopen[id]; render(); }
+  else if(act==="logtoggle"){ UI.logOpen[id]=!UI.logOpen[id]; render(); }
   else if(act==="notesave"){ await addNote(id); }
   else if(act==="del"){ await delConn(id, el); }
   else if(act==="qup"){ await moveQ(id,-1); }
@@ -919,6 +974,15 @@ document.addEventListener("click", async e=>{
   else if(act==="promote"){ if(!el.disabled) await setStatus(id,"In Testing"); }
   else if(act==="predictone"){ UI.predOne[id] = !UI.predOne[id]; render(); }
   else if(act==="statedit"){ UI.editStats[el.dataset.f] = !UI.editStats[el.dataset.f]; render(); }
+  else if(act==="reseed"){
+    if(!el.dataset.armed){
+      el.dataset.armed="1"; el.textContent="⚠ click again to reload clean data"; el.classList.add("armed");
+      setTimeout(()=>{ if(el.isConnected){ el.dataset.armed=""; el.textContent="Reload clean starting data"; el.classList.remove("armed"); } }, 4000);
+      return;
+    }
+    S = seed(); await persist(); UI.open={}; UI.hopen={}; UI.tab="pipe"; render();
+    toast("Clean starting data loaded — pipeline connections only, no live/inactive, no historical dates");
+  }
   else if(act==="stathide"){ S.hiddenStats[el.dataset.f].push(el.dataset.k); await persist(); render(); }
   else if(act==="statshow"){ S.hiddenStats[el.dataset.f] = S.hiddenStats[el.dataset.f].filter(x=>x!==el.dataset.k); await persist(); render(); }
   else if(act==="statrename"){
@@ -934,7 +998,27 @@ document.addEventListener("click", async e=>{
       await persist(); UI.renaming=null; render(); toast(`Renamed ${r.f} on ${n} connection${n===1?"":"s"} → ${next}`);
     } else { UI.renaming=null; render(); }
   }
-  else if(act==="clearovr"){ const c=findC(el.dataset.id); if(c){ delete c.predOverride; await persist(); render(); toast("Estimate override cleared — back to auto-estimate"); } }
+  else if(act==="clearovr"){ const c=findC(el.dataset.id); if(c){ delete c.predOverride; await persist(); render(); toast("Live-date override cleared — back to auto-estimate"); } }
+  else if(act==="clearstageovr"){ const c=findC(el.dataset.id); if(c){ delete c.devOverride; delete c.testOverride; await persist(); render(); toast("Manual stage estimates cleared — back to auto-estimate"); } }
+  else if(act==="setlive"){
+    const c=findC(el.dataset.id); if(!c) return;
+    const v=el.value;
+    if(!v){ delete c.predOverride; await persist(); render(); toast("Live-date override cleared"); return; }
+    // Back-solve: total days from today to the chosen date, split across dev + testing
+    // in the same proportion as the current estimates (manual or predicted).
+    const total = daysUntil(v);
+    const dev = stageDays(c,"In Development").days, test = stageDays(c,"In Testing").days;
+    const sum = dev + test;
+    if(sum>0 && total>0){
+      c.devOverride  = Math.round(total * (dev/sum));
+      c.testOverride = Math.max(0, total - c.devOverride);  // remainder, so the two sum exactly to total
+    } else {
+      c.devOverride = Math.round(total/2); c.testOverride = total - c.devOverride;
+    }
+    c.predOverride = v;   // also pin the live date so the scheduler frees its slot then
+    await persist(); render();
+    toast(`Live date set to ${fmtD(v)} — dev ${c.devOverride}d / testing ${c.testOverride}d (scaled to fit)`);
+  }
   else if(act==="exportconns"){ exportLiveInactive(); }
   else if(act==="allowadd"){
     const g = norm($("a_email").value);
@@ -962,7 +1046,9 @@ document.addEventListener("change", async e=>{
   const el = e.target.closest("[data-act]"); if(!el) return;
   const act = el.dataset.act, id = el.dataset.id;
   if(act==="status"){ await setStatus(id, el.value); }
-  else if(act==="field"){ const c=findC(id); if(c){ c[el.dataset.f]=el.value; await persist(); render(); } }
+  else if(act==="field"){ const c=findC(id); if(c){ const f=el.dataset.f; const v=el.value;
+    if((f==="devOverride"||f==="testOverride") && v.trim()==="") delete c[f]; else c[f]=v;
+    await persist(); render(); } }
   else if(act==="captest"){ S.capTest = Math.max(1, Math.min(20, parseInt(el.value)||S.capTest)); await persist(); render();
     toast(testing().length > S.capTest ? `Testing limit set to ${S.capTest} — currently over by ${testing().length-S.capTest}; no new promotions until below the limit.` : `Testing limit set to ${S.capTest} (${testing().length}/${S.capTest} in use).`); }
   else if(act==="statavg"){
@@ -1011,8 +1097,9 @@ $("pRun").addEventListener("click", ()=>{
   const pos = queue().length + 1;
   $("p_result").innerHTML = `<div class="pred-result">
     Estimated live <b>≈ ${esc(fmtD(r.date))}</b> (~${Math.round(r.days)} days from today), entering at queue position #${pos}.<br>
-    Wait for a testing slot (current testing + queue ahead): <b>~${Math.round(r.wait)}d</b><br>
-    Development estimate: <b>~${Math.round(r.dev.days)}d</b> <span style="color:var(--ink-faint)">(${esc(r.dev.basis)})</span> — runs while waiting<br>
+    Wait for a development slot: <b>~${Math.round(r.devStart)}d</b><br>
+    Development estimate: <b>~${Math.round(r.dev.days)}d</b> <span style="color:var(--ink-faint)">(${esc(r.dev.basis)})</span><br>
+    Then wait for a testing slot: <b>~${Math.round(Math.max(0, r.testStart - r.devDone))}d</b><br>
     Testing estimate: <b>~${Math.round(r.test.days)}d</b> <span style="color:var(--ink-faint)">(${esc(r.test.basis)})</span>
   </div>`;
 });
