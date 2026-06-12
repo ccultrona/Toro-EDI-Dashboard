@@ -141,7 +141,14 @@ table.tl .days{font-family:var(--mono);color:var(--teal)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .f label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:5px}
 .f input,.f textarea{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--ink);font-family:var(--body);font-size:13px;padding:9px 11px;border-radius:4px;outline:none}
-.f input:focus,.f textarea:focus{border-color:var(--amber)}
+.f select{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--ink);font-family:var(--body);font-size:13px;padding:9px 11px;border-radius:4px;outline:none;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2012%208'%3E%3Cpath%20fill%3D'%239AA8C2'%20d%3D'M1%201l5%205%205-5'%2F%3E%3C%2Fsvg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:11px;padding-right:30px}
+.f input:focus,.f textarea:focus,.f select:focus{border-color:var(--amber)}
+.txn-box{display:flex;flex-wrap:wrap;gap:6px}
+.txn-chip{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:12px;color:var(--ink-dim);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:6px 10px;cursor:pointer;transition:.12s;user-select:none}
+.txn-chip:hover{border-color:var(--ink-faint)}
+.txn-chip.on{border-color:var(--amber);color:var(--ink);background:rgba(255,178,36,.1)}
+.txn-chip .bx{width:13px;height:13px;border:1px solid var(--line);border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;line-height:1}
+.txn-chip.on .bx{border-color:var(--amber);background:var(--amber);color:#1a1408}
 .f.full{grid-column:1/-1}
 .modal-foot{display:flex;justify-content:flex-end;align-items:center;margin-top:18px;gap:10px}
 /* sign-in gate */
@@ -207,13 +214,21 @@ table.tl .days{font-family:var(--mono);color:var(--teal)}
       <div class="f"><label>Customer</label><input id="m_cust" placeholder="Carrier / customer name"></div>
       <div class="f"><label>EDI Platform</label><input id="m_plat" placeholder="e.g. Uber Freight, E2Open, Ryder"></div>
       <div class="f"><label>EDI Shipper</label><input id="m_ship" placeholder="Shipper name"></div>
-      <div class="f"><label>Transaction types</label><input id="m_txn" placeholder="204, 990, 214, 210"></div>
+      <div class="f"><label>Transaction types</label><div id="m_txn_box" class="txn-box"></div></div>
       <div class="f"><label>Toro IM/CS Lead</label><input id="m_lead" placeholder="Lead name"></div>
       <div class="f"><label>Current owner</label><input id="m_owner" placeholder="Owner name"></div>
       <div class="f"><label>Ball in court</label><input id="m_ball" placeholder="Who owns the current step?"></div>
       <div class="f"><label>Carrier SCAC</label><input id="m_scac" placeholder="SCAC code"></div>
       <div class="f"><label>Shipper ISA</label><input id="m_isa" placeholder="ISA ID"></div>
       <div class="f"><label>Customer contact</label><input id="m_contact" placeholder="name@customer.com"></div>
+      <div class="f"><label>Status</label><select id="m_status"></select></div>
+      <div class="f full" style="border-top:1px dashed var(--line);padding-top:10px;margin-top:2px"><div class="sec-sub" style="margin:0 0 8px">Optional — backfill timeline dates (use these when entering a connection that's already progressed or live, so its history and durations are accurate):</div></div>
+      <div class="f"><label>Date entered development</label>
+        <input type="date" id="m_devdate">
+        <label style="display:flex;align-items:center;gap:6px;margin-top:5px;font-family:var(--body);font-size:12px;text-transform:none;letter-spacing:0;color:var(--ink-dim);cursor:pointer"><input type="checkbox" id="m_devna" style="width:auto;cursor:pointer"> N/A — skipped development</label>
+      </div>
+      <div class="f"><label>Date entered testing</label><input type="date" id="m_testdate"></div>
+      <div class="f"><label>Date went live</label><input type="date" id="m_livedate"></div>
       <div class="f full"><label>First note</label><textarea id="m_note" rows="3" placeholder="Kickoff email to be sent…"></textarea></div>
     </div>
     <div class="modal-foot">
@@ -286,6 +301,8 @@ window.storage = {
 const KEY = "edi-dashboard-v3";
 const OLD_KEYS = ["edi-dashboard-v2"];
 const STATUSES = ["New Request","Waiting","In Testing","In Development","Ready to Go Live","Live","Inactive"];
+const TXN_CODES = ["204","990","214","210","997","824","864","850","856","810"];
+const IMPORT_DATA = [{"customer":"Lynch","shipper":"Sonoco","platform":"","txn":"204/990/214","lead":"","owner":"Jayme","ball":"Shipper","scac":"","isa":"","contact":"","status":"Live","notes":[{"d":"2026-01-20","t":"Jayme updated the config.\nChecking if these are the correct 204s."},{"d":"2026-01-21","t":"204 was resent and offer generated in Toro. Toro order.\n990 accept was delivered. Encountered a validation error. Resolved by adding a conditional statement on the eventCode segment (If(eventCode==\"ACC\"),then(delete()). Error resolved. \nUpdated the Re: New Onboarding request - Sonoco <> Lynch Logistics(ISA: LYNF) email thread. \nPending for next test request."},{"d":"2026-01-30","t":"Need X6 test transaction to send. \nJayme will manually send the X6 for the 214."},{"d":"2026-02-13","t":"Priya checking on response with Sonoco"}]},{"customer":"Channel Islands","shipper":"Maersk","platform":"","txn":"204/990/214","lead":"Danny","owner":"Jayme","ball":"Shipper","scac":"","isa":"","contact":"","status":"Live","notes":[{"d":"2026-02-17","t":"Taeho checked the Channel Islands Logistics EDI Connection email again. I'm not sure how to proceed with this, I think it reqs a code fix or change.\nPending Jayme's followup"},{"d":"2026-03-06","t":"Send 214 messages for the Import"},{"d":"2026-03-13","t":"Need to support conditionally sending Pickup times or Dropoff times depending on whether Import or Export"},{"d":"2026-03-20","t":"Need to resend the 214s with the MS2. Also need to send a 210."},{"d":"2026-03-27","t":"Find out of SCAC is always Maersk otherwise Toro needs to parse and store the SCAC from the 204"},{"d":"2026-04-06","t":"MS2 and SCAC figured out and updated 214s have been sent. Follow up email sent on 4/6"},{"d":"2026-04-06","t":"214 was confirmed to be good. They requested for 210. Checking with Jayme whether I can send the 210 from staging (it looks like the 214s were sent from maybe local?). Engineering to push up configuration changes to allow 210"},{"d":"2026-04-08","t":"Orderful enabled go live ready for 204/990/214"},{"d":"2026-04-10","t":"No tenders received. Follow up and ensure we aren't missing anything"}]},{"customer":"Channel Islands","shipper":"Chaquita Express / E2Open","platform":"","txn":"204/990/214","lead":"Danny","owner":"Jayme","ball":"Shipper","scac":"","isa":"","contact":"","status":"Live","notes":[{"d":"2026-01-01","t":"Need to figure out their SCAC discrepency."}]},{"customer":"R&K Trucking","shipper":"Uber Freight","platform":"","txn":"204/990/214","lead":"Tyler","owner":"Jayme","ball":"Carrier","scac":"","isa":"","contact":"","status":"Live","notes":[{"d":"2026-01-01","t":"Confirm Go Live Date"}]},{"customer":"All State Tank Lines Inc","shipper":"Ryder","platform":"","txn":"","lead":"@Carmine Cultrona","owner":"Jayme Deffenbaugh","ball":"Toro","scac":"ASKE","isa":"006922827CHO1","contact":"Visibility Team","status":"Live","notes":[{"d":"2026-04-08","t":"ODFL set up completed. Requested Ryder for a test file"},{"d":"2026-04-08","t":"Orderful Transaction Links. The 204 is there but failed to deliver to Toro. Opened the 204 to extract Customer and location info. Created the customer and location profiles in Staging. Resent the 204 to genereate the offer in Staging. I think the EDI Partner needs to be added, can't find one for Chevron Oronite"},{"d":"2026-04-10","t":"Jayme to add EDI Partner in Toro for Oronite"},{"d":"2026-04-13","t":"Jayme sent 990 and 214's for AA, AB, X3, AF, X1, and D1. Shipper requested corrections. 990 is approved. Taeho to send 214s"},{"d":"2026-04-17","t":"Was able to send AA. But encountered error when trying to send X3 and AF. \"Failed to send shipment status updates. Please try again\" Didn't try sending AB, X1 or D1 yet."}]},{"customer":"R&K Trucking","shipper":"General Mills","platform":"","txn":"204/990/214","lead":"Tyler","owner":"Carmine Cultrona","ball":"Shipper","scac":"RNKT","isa":"9251190000","contact":"","status":"Ready to Go Live","notes":[{"d":"2026-04-02","t":"I see that the 990A was sent in Orderful, but the tender (0089620155) was still pending accept/reject in Staging. I've gone ahead and resent the 990A. Followed up in the email thread asking them to let me know when to send the next transactions"},{"d":"2026-04-06","t":"in-email from Priya: \"An updated file with ISA /GS correction has been sent . Please review and let us know if any issues\". 990A was resent"},{"d":"2026-04-10","t":"Taeho to send 214 tests"},{"d":"2026-04-13","t":"Awaiting shipper confirmation on whether 210 is in scope"},{"d":"2026-04-24","t":"Thomas (gen mills) responded - \"In that case – on Monday we will need to run a new shipment through. We will need 204/990/210 and only the 214 for actual ship, actual delivery and departure from final (unload).\""},{"d":"2026-04-29","t":"I don't see any new 204s in Orderful. Should we be confirming with Thomas?"},{"d":"2026-04-30","t":"Idk what happened in staging. The tender/offer is missing and the order's details have been wiped. It no longer seems tied to EDI either since I can't send a 210 for it after sending creating an invoice"},{"d":"2026-05-08","t":"Jayme sent the 210 from his local dev env"}]},{"customer":"Kaufman Transportation Service","shipper":"Bayer","platform":"","txn":"204/990/214","lead":"Danny","owner":"Jayme","ball":"Toro","scac":"KMNT","isa":"PBCCLNT528","contact":"","status":"In Testing","notes":[{"d":"2026-04-01","t":"They asked for 214s for the first stop. Attempted to send 214s for Stop1. Encountered an error.\n- Load is missing OQ reference number and Interline sequence is missing\nOQ isn't an option in the Ref number drop-down in Internal Admin → EDI configs. Not sure what the Interline sequence refers to."},{"d":"2026-04-06","t":"Updates made to Bayer config. 214s should be able to be sent"},{"d":"2026-04-10","t":"Engineering to copy Trailer Number from the 204 so it can be provided in the 214. Also need to disable AT8"},{"d":"2026-05-08","t":"eng work needed on Toro side. ETA sometime next week"},{"d":"2026-05-15","t":"finishing eng work. may slide into next week"},{"d":"2026-06-11","t":"New 204 was sent. Somehow sent multiple 990s. Unable to send 214 due to error: Departed -  Missing the Gross weight for stop 1, Missing the Net weight for stop 1, and Missing the Tare weight for stop 1. Slack update"}]},{"customer":"Sindle Trucking","shipper":"BASF","platform":"","txn":"204,997,990,214,210","lead":"Marco","owner":"Taeho Choi","ball":"Toro","scac":"SIKG","isa":"UBERTPLC","contact":"gina.hale@uberfreight.com","status":"In Testing","notes":[{"d":"2026-04-20","t":"Testing in progress"},{"d":"2026-05-01","t":"Resent this 204 (Business Number 891890760) after creating the EDI connection in staging (same as the other Sindle ones) (toro order) Orderful link. 990, and all 214s sent. Notified email thread"},{"d":"2026-05-08","t":"Need to send 210. Needs to be enable-able in staging. Currently not available to send a 210"},{"d":"2026-05-11","t":"Jayme enabled invoices. Turned on the toggle in staging. Created the invoice. However it was INVALID. Tried again and it sent (with a line haul charge, before it was no charges. Some details in this slack post. A 210 was delivered, but haven't updated the email thread yet, incase the LX_loop issue needs to be checked non issue. Updating thread now."},{"d":"2026-05-11","t":"Gina also asked: \"One thing: please send CP instead of AF for the pickup stop.\" Checking if we need to resend the 214s or if a new 204 for tests will be necessary."},{"d":"2026-05-14","t":"Added Cass Motor Freight (CASSMTRFRT) into EDI config. unsure if we can send or need to include someone from cass into email thread"},{"d":"2026-05-20","t":"Recreated the invoice, then tried sending 210. Error: - Missing volume or volume unit and Missing volume or volume unit. slack post."},{"d":"2026-05-28","t":"Error changed to Failed to create transaction in Orderful. Unsure if its' because we already sent a 210 before. Tried changing the invoice number and tried again. Error persists. Updated slack"}]},{"customer":"R&Y Castellanos","shipper":"Goodyear","platform":"","txn":"204/990/214","lead":"Daniel","owner":"Taeho Choi","ball":"Toro","scac":"CRYT","isa":"","contact":"","status":"In Testing","notes":[{"d":"2026-03-06","t":"Send a Ping"},{"d":"2026-05-08","t":"Taeho to setup EDI customer and begin testing"},{"d":"2026-05-08","t":"Connection has been setup in staging. Orderful transaction (204 has been resent)"},{"d":"2026-05-08","t":"Accepted the 204 (sent the 990). Toro order 6100284421. Asked in thread when to start sending 214s."},{"d":"2026-05-11","t":"Checking the 990 again, it failed to deliver.  Asked Priya if she can see the failure reason on her end.\n5:11: Priya responded: \"Yes , there is an AS2 issue currently open. We found SSL cert. is expired in the series you shared. Can u please take a look at this. (image in email thread). Posting in #EDI"},{"d":"2026-05-28","t":"Certificate issue might be resolved. Pending 990 delivery confirmation from Goodyear"},{"d":"2026-06-05","t":"Requested to resume testing 214s. Attempted to send 214 → Invalid due to timeCode error. CT not accepted. Suggested rule to swap with LT to unlbock and resolve error applied. Another 214 was blocked by invalid error: shipmentStatusIndicatorCode (D1 is invalid value) for Unloaded Date. Checking in slack"}]},{"customer":"Blachowske Trucking","shipper":"BASF/Uber","platform":"","txn":"","lead":"Daniel","owner":"Carmine Cultrona","ball":"Shipper","scac":"BLHW","isa":"UBERTPLC","contact":"","status":"Ready to Go Live","notes":[{"d":"2026-04-10","t":"Turns out BASF is UberFreight. We should reach out to Uber Freight about this."},{"d":"2026-05-08","t":"Email sent. Need guidelines, but are going to get set up in Orderful"},{"d":"2026-05-15","t":"Taeho to setup customer in staging and begin testing"},{"d":"2026-05-27","t":"Attempting to create the connection. 204 will need to be redelivered afterwards. Reseding failed. Need 2nd pair of eyes on the edi connection"},{"d":"2026-05-28","t":"Jayme added EDI partner, Transplace ISA, for the connection. Updated the connection and resent the 204. Accepted and sent 990. Toro Order. Sent 214s. 210 encountered an issue, suggested guide rule fixed the issue. Applied. Updated email thread.\nDanny tried again but we still have not made contact. Nov 18th was last email.\nWe are having problems getting in contact with BASF\nWaiting to hear from shipper. Celeste is the shipper contact.\nNew week of 10/19. Email was sent out. Jayme added Orderful support. This is an existing connection."}]},{"customer":"All State Tank Lines Inc","shipper":"World Fuel Services","platform":"","txn":"","lead":"@Carmine Cultrona","owner":"priyasoni@orderful.com","ball":"Toro","scac":"","isa":"","contact":"Erik Folley, Karen Knop","status":"Inactive","notes":[{"d":"2026-01-01","t":"Doesn't seem like they support EDI. Simply a CSV file. Need to figure out what we can do here."}]},{"customer":"Kaufman Transportation Service Inc","shipper":"Syngenta","platform":"","txn":"","lead":"@Carmine Cultrona","owner":"Carmine Cultrona","ball":"Toro","scac":"KMNT","isa":"124215133","contact":"TMS Support QM","status":"Waiting","notes":[{"d":"2026-04-09","t":"PS: Follow up sent"},{"d":"2026-04-10","t":"Carmine to send out the E2Open survey"},{"d":"2026-05-15","t":"Danny to ask if they've signed up for the E2Open program on next call."}]},{"customer":"Shelbyville Expediting Services Inc.","shipper":"Oracle / NIFCO","platform":"","txn":"810","lead":"Antonio","owner":"priyasoni@orderful.com","ball":"Shipper","scac":"","isa":"","contact":"Carl Fields, fieldsc@us.nifco.com","status":"Waiting","notes":[{"d":"2026-01-01","t":"Shipper only supports receiving 810s. Waiting on guidelines from them, but we probably won't be able to support sending this if its too much work."}]},{"customer":"DuPont Motor Lines","shipper":"Nestle Purina","platform":"","txn":"204/990/214","lead":"Hannah","owner":"Jayme","ball":"Carrier","scac":"DUPO","isa":"6266811","contact":"","status":"Inactive","notes":[{"d":"2026-04-02","t":"Sent the 990A. Tender: U303639718. Orderful link. Updated email thread"},{"d":"2026-04-06","t":"990A was processed successfully by Nestle. Proceeded with sending 214's. Followed up in email to confirm."},{"d":"2026-04-06","t":"Nestle confirmed ready to go live. Need to get dates from DuPont."},{"d":"2026-04-09","t":"Enabled Go Live ready in Orderful."}]},{"customer":"DuPont Motor Lines","shipper":"Midland Transport","platform":"","txn":"204/990/214","lead":"Hannah","owner":"priyasoni@orderful.com","ball":"Shipper","scac":"DUPO","isa":"","contact":"","status":"Inactive","notes":[{"d":"2026-01-01","t":"Still waiting on Final Guidelines"}]},{"customer":"Sindle Trucking","shipper":"Brenntag Southwest/Uber","platform":"","txn":"204, 997, 990, 214 and 210.","lead":"Marco","owner":"Taeho Choi","ball":"Toro","scac":"SIKG","isa":"UBERTPLC","contact":"gina.hale@uberfreight.com","status":"In Testing","notes":[{"d":"2026-04-20","t":"Gina at Uber reached out to start"},{"d":"2026-05-08","t":"Tests send. Waiting on 210 support"},{"d":"2026-05-27","t":"204 was accepted and 990 sent. Also sent 214s. Toro order. Orderful. Updated email thread"},{"d":"2026-06-04","t":"210 was sent and processed successfully. Pending next steps."},{"d":"2026-06-10","t":"Added Will into the email thread for coverage. Asked Gina if there were any next steps."}]},{"customer":"Sindle Trucking","shipper":"Pilot/Uber","platform":"","txn":"204, 997, 990, 214 and 210","lead":"Marco","owner":"Taeho Choi","ball":"Toro","scac":"SIKG","isa":"UBERTPLC","contact":"gina.hale@uberfreight.com","status":"Ready to Go Live","notes":[{"d":"2026-05-01","t":"It looks like we got 204s but we didn't receive them because the connection hasn't been setup in Staging yet. Seems like they're ready to receive 990, and 214s. Actually I don't think we can create the connection in staging yet. I don't see Sindle (SIKG) in the EDI Account dropdown, nor Uber Freight (Transplace) (UBERTPLC) in the EDI Partner dropdown. Theres other  UBERTPLC options like BASF, Poiand Spring, and Saint Gobain but no Transplace\nConfirmed with Jayme I can just use the existing SIKG (edi acc) and BASF(UBERTPLC) for the edi partner. Created. Resent the 204. Tender has been received. Sent the 990 and 214s (appt, ETA, check-in, check-out for pickup and delivery). Emailed the thread to let them know transactions have been sent (orderful)"},{"d":"2026-05-08","t":"Test sent. Waiting on 210 support"},{"d":"2026-05-11","t":"210 sent. (Toro invoice). Updated email thread"}]},{"customer":"Sindle Trucking","shipper":"Univar Solutions","platform":"","txn":"","lead":"Marco","owner":"Jayme","ball":"Shipper","scac":"SIKG","isa":"E2NETP","contact":"nancy.schubert@univarsolutions.com","status":"In Development","notes":[{"d":"2026-05-08","t":"Nancy is coordinating with E2Open and will be sending a 204"},{"d":"2026-05-11","t":"Priya confirmed the 204 was received."},{"d":"2026-05-11","t":"Can't create the EDI connection because there isn't an EDI Partner option for E2open ENet (ZZ/E2NETP | ZZ/E2NETT). Slack post in #EDI"},{"d":"2026-05-20","t":"New integration made. Created connection. Resent 204 successfully. 990 delivered.. GS received issue was raised, resolved by Priya."},{"d":"2026-05-26","t":"Univar requires a 990 for update 204s tender (04). Additional dev work needed to support this behavior. ETA 2 week dev time needed (check by 6/9)."},{"d":"2026-06-10","t":"Engineering work in progress. Might be ready by EoW. Added Will into the email thread for coverage"}]},{"customer":"B&L Transport","shipper":"ProTrans","platform":"","txn":"204, 214","lead":"Marco","owner":"Taeho Choi","ball":"Toro/Shipper","scac":"BLTI","isa":"","contact":"paynes@protrans.com, KajasaM@protrans.com","status":"In Testing","notes":[{"d":"2026-05-21","t":"Pricing Agreed to with B&L, gave Marco contact and spec.  Starting email chain"},{"d":"2026-05-26","t":"Protrans working on creating SFTP and will update the email thread when the 204 tender is created."},{"d":"2026-06-05","t":"204 in Orderful (all transactions for this test). Creating the EDI connection in staging (included auto-accept).  Resent the 204. Waiting for Delivery status update. Successful. Toro order. Sending 214s → INVALID error in orderful, 4 errors. 1 was fixable (countryCode - resolved by ai guide suggestion), the other 3, shipmentWeightPackagingAndQuantityData, N1_loop and nterlineInformation, were unable to)"}]},{"customer":"KJ Medelez","shipper":"JB Hunt","platform":"","txn":"","lead":"Hannah","owner":"","ball":"","scac":"JMHF","isa":"","contact":"fernando.j.trujillo@jbhunt.com","status":"Waiting","notes":[]},{"customer":"Quick Way","shipper":"BASF","platform":"","txn":"","lead":"","owner":"","ball":"","scac":"QKWA","isa":"","contact":"allan.siu@uberfreight.com","status":"Waiting","notes":[]}];
 const QUEUED = s => s==="New Request" || s==="Waiting";
 const DEFAULTS = { "In Development": 10, "In Testing": 28 };  // fallback estimates (days) until real history accumulates
 let S = null;
@@ -563,8 +580,12 @@ function stamp(text){ const now=new Date(); return {d:todayISO(), tm: now.toLoca
 async function addNote(id){
   const ta = $("note-"+id); const c = findC(id);
   if(!c || !ta || !ta.value.trim()) return;
-  c.updates.push(stamp(ta.value.trim()));
-  await persist(); render(); toast("Note added · stamped " + fmtD(todayISO()));
+  const dpick = $("notedate-"+id);
+  const d = (dpick && dpick.value) ? dpick.value : todayISO();
+  const now = new Date();
+  c.updates.push({ d, tm: d===todayISO() ? now.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}) : "", by: USER ? USER.email.split("@")[0] : "", t: ta.value.trim() });
+  c.updates.sort((a,b)=>(a.d||"").localeCompare(b.d||""));   // keep bottom-up chronological
+  await persist(); render(); toast("Note added · dated " + fmtD(d));
 }
 async function setStatus(id, st){
   const c = findC(id); if(!c || c.status===st) return;
@@ -664,10 +685,13 @@ function expandedHTML(c){
       return `<div class="eta" style="margin:-2px 0 10px">${line}</div>`;
     })()}
     <div class="log-head"><span class="lbl">notes (${c.updates.length})</span>${c.updates.length>3?`<span class="log-toggle" data-act="logtoggle" data-id="${c.id}">${UI.logOpen[c.id]?"collapse ▴":"show all ▾"}</span>`:""}</div>
-    <div class="log ${(c.updates.length>3 && !UI.logOpen[c.id])?'collapsed':''}">${c.updates.length ? c.updates.map(e=>`<div class="log-e"><div class="d">${esc(fmtD(e.d))}${e.tm?` · ${esc(e.tm)}`:""}${e.by?` <span style="color:var(--ink-faint)">— ${esc(e.by)}</span>`:""}</div><div class="t">${esc(e.t)}</div></div>`).join("") : `<div class="empty">no updates yet</div>`}</div>
+    <div class="log ${(c.updates.length>3 && !UI.logOpen[c.id])?'collapsed':''}">${c.updates.length ? c.updates.map((e,i)=>`<div class="log-e"><div class="d"><input type="date" data-act="notedate" data-id="${c.id}" data-i="${i}" value="${esc(e.d)}" style="background:transparent;border:none;color:var(--amber);font-family:var(--mono);font-size:10px;padding:0;outline:none;cursor:pointer" title="edit the date of this note">${e.tm?` · ${esc(e.tm)}`:""}${e.by?` <span style="color:var(--ink-faint)">— ${esc(e.by)}</span>`:""}</div><div class="t">${esc(e.t)}</div></div>`).join("") : `<div class="empty">no updates yet</div>`}</div>
     <div class="addnote">
-      <textarea id="note-${c.id}" data-act="notekey" data-id="${c.id}" placeholder="add an update note… (Ctrl/Cmd+Enter to save)"></textarea>
-      <button class="mini go" data-act="notesave" data-id="${c.id}">＋ add note</button>
+      <textarea id="note-${c.id}" data-act="notekey" data-id="${c.id}" placeholder="add an update note… (Ctrl/Cmd+Enter to save · defaults to today)"></textarea>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <input type="date" id="notedate-${c.id}" value="${todayISO()}" title="date for this new note" style="background:#141a20;border:1px solid var(--line);color:var(--ink);font-family:var(--mono);font-size:11px;padding:4px 6px;border-radius:4px;outline:none">
+        <button class="mini go" data-act="notesave" data-id="${c.id}">＋ add note</button>
+      </div>
     </div>
     <div class="x-foot">
       <span class="c-date">in ${esc(c.status)} for ${elapsedInStatus(c)}d (since ${esc(fmtD(enteredCurrent(c)))})</span>
@@ -842,10 +866,13 @@ function fullEditHTML(c){
     </div>
     ${timelineHTML(c)}
     <div class="log-head" style="margin-top:10px"><span class="lbl">notes (${c.updates.length})</span>${c.updates.length>3?`<span class="log-toggle" data-act="logtoggle" data-id="${c.id}">${UI.logOpen[c.id]?"collapse ▴":"show all ▾"}</span>`:""}</div>
-    <div class="log ${(c.updates.length>3 && !UI.logOpen[c.id])?'collapsed':''}">${c.updates.length ? c.updates.map(e=>`<div class="log-e"><div class="d">${esc(fmtD(e.d))}${e.tm?` · ${esc(e.tm)}`:""}${e.by?` <span style="color:var(--ink-faint)">— ${esc(e.by)}</span>`:""}</div><div class="t">${esc(e.t)}</div></div>`).join("") : `<div class="empty">no updates yet</div>`}</div>
+    <div class="log ${(c.updates.length>3 && !UI.logOpen[c.id])?'collapsed':''}">${c.updates.length ? c.updates.map((e,i)=>`<div class="log-e"><div class="d"><input type="date" data-act="notedate" data-id="${c.id}" data-i="${i}" value="${esc(e.d)}" style="background:transparent;border:none;color:var(--amber);font-family:var(--mono);font-size:10px;padding:0;outline:none;cursor:pointer" title="edit the date of this note">${e.tm?` · ${esc(e.tm)}`:""}${e.by?` <span style="color:var(--ink-faint)">— ${esc(e.by)}</span>`:""}</div><div class="t">${esc(e.t)}</div></div>`).join("") : `<div class="empty">no updates yet</div>`}</div>
     <div class="addnote">
       <textarea id="note-${c.id}" data-act="notekey" data-id="${c.id}" placeholder="add an update note… (Ctrl/Cmd+Enter to save)"></textarea>
-      <button class="mini go" data-act="notesave" data-id="${c.id}">＋ add note</button>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <input type="date" id="notedate-${c.id}" value="${todayISO()}" title="date for this new note" style="background:#141a20;border:1px solid var(--line);color:var(--ink);font-family:var(--mono);font-size:11px;padding:4px 6px;border-radius:4px;outline:none">
+        <button class="mini go" data-act="notesave" data-id="${c.id}">＋ add note</button>
+      </div>
     </div>
     <div class="x-foot"><span></span><button class="mini del" data-act="del" data-id="${c.id}">✕ delete connection</button></div>
   </div>`;
@@ -945,6 +972,16 @@ function renderAdmin(){
         ${accts.map(([e,a])=>`<tr><td>${esc(e)}${e===ADMIN_EMAIL?' <span style="color:var(--teal)">admin</span>':''}</td><td>${esc(a.createdAt||"")}</td><td>${e===ADMIN_EMAIL?"":`<button class="mini del" data-act="acctdel" data-k="${esc(e)}">delete account</button>`}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">no accounts yet</div>`}
     </div>
     <div class="sec">
+      <div class="sec-h"><h2 style="color:var(--ink)">Import Connections from Spreadsheet</h2><div class="rail"></div></div>
+      <div class="sec-sub">one-time load of the ${IMPORT_DATA.length} connections parsed from your EDI tracking sheet — statuses, contacts, and all dated notes included. They're <b>added</b> to whatever is already here (existing connections are not touched). Live/Inactive ones go to History; in-flight ones go to the pipeline.</div>
+      <button class="btn" data-act="importdata">Import ${IMPORT_DATA.length} connections</button>
+    </div>
+    <div class="sec">
+      <div class="sec-h"><h2 style="color:var(--red)">Clear Pipeline</h2><div class="rail"></div></div>
+      <div class="sec-sub">removes every <b>in-flight</b> connection (queue, in development, in testing, ready to go live). Live and Inactive connections in History are kept. Use this to wipe the pipeline before an import. Cannot be undone.</div>
+      <button class="btn danger" data-act="clearpipe">Clear all pipeline connections</button>
+    </div>
+    <div class="sec">
       <div class="sec-h"><h2 style="color:var(--red)">Reset Connection Data</h2><div class="rail"></div></div>
       <div class="sec-sub">reloads the clean starting set: the in-flight pipeline connections only, with no live/inactive entries and no historical dates. Use this once to clear out old data. Accounts are kept.</div>
       <button class="btn danger" data-act="reseed">Reload clean starting data</button>
@@ -982,6 +1019,37 @@ document.addEventListener("click", async e=>{
     }
     S = seed(); await persist(); UI.open={}; UI.hopen={}; UI.tab="pipe"; render();
     toast("Clean starting data loaded — pipeline connections only, no live/inactive, no historical dates");
+  }
+  else if(act==="clearpipe"){
+    if(!el.dataset.armed){
+      el.dataset.armed="1"; el.textContent="⚠ click again to clear the pipeline"; el.classList.add("armed");
+      setTimeout(()=>{ if(el.isConnected){ el.dataset.armed=""; el.textContent="Clear all pipeline connections"; el.classList.remove("armed"); } }, 4000);
+      return;
+    }
+    const before=S.conns.length;
+    S.conns = S.conns.filter(c=> c.status==="Live" || c.status==="Inactive");
+    renumberQueue(); await persist(); UI.open={}; render();
+    toast(`Cleared ${before-S.conns.length} pipeline connection${(before-S.conns.length)===1?"":"s"} — Live/Inactive kept`);
+  }
+  else if(act==="importdata"){
+    if(!el.dataset.armed){
+      el.dataset.armed="1"; el.textContent=`⚠ click again to import ${IMPORT_DATA.length} connections`; el.classList.add("armed");
+      setTimeout(()=>{ if(el.isConnected){ el.dataset.armed=""; el.textContent=`Import ${IMPORT_DATA.length} connections`; el.classList.remove("armed"); } }, 4000);
+      return;
+    }
+    let added=0;
+    for(const d of IMPORT_DATA){
+      const notes = (d.notes||[]).slice().sort((a,b)=>(a.d||"").localeCompare(b.d||""));
+      const updates = notes.length ? notes.map(n=>({d:n.d||todayISO(), tm:"", t:n.t})) : [{d:todayISO(), tm:"", t:"Imported from EDI tracking sheet."}];
+      // Build a clean timeline: just the current status (no fabricated stage durations).
+      const c = { id:uid(), customer:d.customer||"", shipper:d.shipper||"", platform:d.platform||"", txn:d.txn||"",
+        lead:d.lead||"", owner:d.owner||"", ball:d.ball||"", scac:d.scac||"", isa:d.isa||"", contact:d.contact||"",
+        status:d.status||"Waiting", queue: QUEUED(d.status) ? queue().length+1 : null,
+        updates, history:[{st:d.status||"Waiting", at: todayISO()}] };
+      S.conns.push(c); added++;
+    }
+    renumberQueue(); await persist(); UI.tab="pipe"; render();
+    toast(`Imported ${added} connections with their notes ✓`);
   }
   else if(act==="stathide"){ S.hiddenStats[el.dataset.f].push(el.dataset.k); await persist(); render(); }
   else if(act==="statshow"){ S.hiddenStats[el.dataset.f] = S.hiddenStats[el.dataset.f].filter(x=>x!==el.dataset.k); await persist(); render(); }
@@ -1046,6 +1114,7 @@ document.addEventListener("change", async e=>{
   const el = e.target.closest("[data-act]"); if(!el) return;
   const act = el.dataset.act, id = el.dataset.id;
   if(act==="status"){ await setStatus(id, el.value); }
+  else if(act==="notedate"){ const c=findC(id); if(c){ const i=+el.dataset.i; if(c.updates[i]){ c.updates[i].d = el.value || todayISO(); c.updates.sort((a,b)=>(a.d||"").localeCompare(b.d||"")); await persist(); render(); toast("Note date updated"); } } }
   else if(act==="field"){ const c=findC(id); if(c){ const f=el.dataset.f; const v=el.value;
     if((f==="devOverride"||f==="testOverride") && v.trim()==="") delete c[f]; else c[f]=v;
     await persist(); render(); } }
@@ -1069,22 +1138,55 @@ document.addEventListener("keydown", async e=>{
 /* ===================== static controls ===================== */
 $("tabPipe").addEventListener("click", ()=>{ UI.tab="pipe"; render(); });
 $("tabHist").addEventListener("click", ()=>{ UI.tab="hist"; render(); });
-$("addBtn").addEventListener("click", ()=> $("overlay").classList.add("show"));
+function openNewRequest(){
+  $("m_status").innerHTML = STATUSES.map(s=>`<option ${s==="New Request"?"selected":""}>${s}</option>`).join("");
+  $("m_txn_box").innerHTML = TXN_CODES.map(code=>
+    `<label class="txn-chip" data-code="${code}"><span class="bx"></span>${code}</label>`).join("")
+    + `<label class="txn-chip" style="flex-basis:100%"><span class="bx"></span><input id="m_txn_other" placeholder="other (comma-separated)" style="border:none;background:transparent;color:var(--ink);font-family:var(--mono);font-size:12px;outline:none;width:100%;padding:0"></label>`;
+  $("m_txn_box").querySelectorAll(".txn-chip[data-code]").forEach(ch=>{
+    ch.addEventListener("click", ()=> ch.classList.toggle("on"));
+  });
+  $("overlay").classList.add("show");
+}
+$("addBtn").addEventListener("click", openNewRequest);
+$("m_devna").addEventListener("change", e=>{ const d=$("m_devdate"); d.disabled=e.target.checked; if(e.target.checked){ d.value=""; d.style.opacity=".4"; } else { d.style.opacity="1"; } });
 $("mCancel").addEventListener("click", ()=> $("overlay").classList.remove("show"));
 $("overlay").addEventListener("click", e=>{ if(e.target===$("overlay")) $("overlay").classList.remove("show"); });
 $("mSave").addEventListener("click", async ()=>{
   const v = id => $(id).value.trim();
   if(!v("m_cust") || !v("m_ship")) return toast("Customer and EDI shipper are required");
-  const c = { id:uid(), customer:v("m_cust"), shipper:v("m_ship"), platform:v("m_plat"), txn:v("m_txn"), lead:v("m_lead"),
+  const status = $("m_status").value || "New Request";
+  const txnPicked = [...$("m_txn_box").querySelectorAll(".txn-chip[data-code].on")].map(ch=>ch.dataset.code);
+  const txnOther = ($("m_txn_other")?.value || "").trim();
+  const txn = [...txnPicked, ...(txnOther?txnOther.split(",").map(x=>x.trim()).filter(Boolean):[])].join(", ");
+  const devNA = $("m_devna").checked;
+  const devDate = devNA ? "" : v("m_devdate"), testDate = v("m_testdate"), liveDate = v("m_livedate");
+  // Build a timeline from any supplied dates, in stage order, ending at the chosen status.
+  const order = ["New Request","Waiting","In Development","In Testing","Ready to Go Live","Live"];
+  let history = [];
+  if(devDate)  history.push({st:"In Development", at:devDate});
+  if(testDate) history.push({st:"In Testing", at:testDate});
+  if(liveDate) history.push({st:"Live", at:liveDate});
+  history.sort((a,b)=>(a.at||"").localeCompare(b.at||""));
+  // Ensure the final timeline entry matches the chosen status; if no dates given, seed at today.
+  if(!history.length){ history = [{st:status, at: todayISO()}]; }
+  else if(history[history.length-1].st !== status){ history.push({st:status, at: liveDate||testDate||devDate||todayISO()}); }
+  const c = { id:uid(), customer:v("m_cust"), shipper:v("m_ship"), platform:v("m_plat"), txn:txn, lead:v("m_lead"),
     owner:v("m_owner"), ball:v("m_ball"), scac:v("m_scac"), isa:v("m_isa"), contact:v("m_contact"),
-    status:"New Request", queue: queue().length+1,
-    updates:[stamp(v("m_note") || "Request created.")],
-    history:[{st:"New Request", at: todayISO()}] };
+    status, queue: QUEUED(status) ? queue().length+1 : null,
+    updates:[ {d: (history[0].at||todayISO()), tm:"", t: v("m_note") || "Connection added." } ],
+    history };
   S.conns.push(c); renumberQueue(); await persist();
   $("overlay").classList.remove("show");
-  ["m_cust","m_ship","m_plat","m_txn","m_lead","m_owner","m_ball","m_scac","m_isa","m_contact","m_note"].forEach(id=>$(id).value="");
-  UI.tab="pipe"; render();
-  toast(`Added to queue at position #${c.queue} ✓`);
+  ["m_cust","m_ship","m_plat","m_lead","m_owner","m_ball","m_scac","m_isa","m_contact","m_note","m_devdate","m_testdate","m_livedate"].forEach(id=>$(id).value="");
+  $("m_devna").checked=false; $("m_devdate").disabled=false;
+  $("m_status").value="New Request";
+  UI.tab = (status==="Live"||status==="Inactive") ? "hist" : "pipe";
+  render();
+  let over = "";
+  if(status==="In Testing" && testing().length > S.capTest) over = ` (testing now ${testing().length}/${S.capTest} — over limit)`;
+  if(status==="In Development" && developing().length > S.capDev) over = ` (development now ${developing().length}/${S.capDev} — over limit)`;
+  toast(status==="Live"||status==="Inactive" ? `Added ${c.customer} ↔ ${c.shipper} to History` : (QUEUED(status)?`Added to queue at position #${c.queue} ✓`:`Added in ${status} ✓${over}`));
 });
 $("exportPipeBtn").addEventListener("click", exportPipeline);
 $("whatifBtn").addEventListener("click", ()=>{ $("p_result").innerHTML=""; $("overlay2").classList.add("show"); });
